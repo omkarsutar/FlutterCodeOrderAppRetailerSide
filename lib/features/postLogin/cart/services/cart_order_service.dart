@@ -76,7 +76,7 @@ class CartOrderService {
       poLineItemCount: viewData.itemCount,
       poShopId: poShopId,
       poRouteId: poRouteId,
-      status: 'confirmed',
+      status: 'pending',
       userComment: null, // Keep userComment untouched as per request
       adminComment: userComment, // Store metadata info in adminComment
       createdBy: userId,

@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/providers/auth_providers.dart';
 import '../../core/services/error_handler.dart';
 import 'package:go_router/go_router.dart';
@@ -14,12 +16,54 @@ class AuthPage extends ConsumerStatefulWidget {
 }
 
 class _AuthPageState extends ConsumerState<AuthPage> {
+  static final Uri _termsUri = Uri.parse(
+    'https://sites.google.com/view/steintechnologies/privacy-policy',
+  );
+  late final TapGestureRecognizer _termsRecognizer;
+
   bool _loading = false;
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    _termsRecognizer = TapGestureRecognizer()..onTap = _openTermsOfUse;
+  }
+
+  @override
+  void dispose() {
+    _termsRecognizer.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openTermsOfUse() async {
+    try {
+      final launched = await launchUrl(
+        _termsUri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to open Terms of Use link.')),
+        );
+      }
+    } catch (error, stackTrace) {
+      ErrorHandler.handle(
+        error,
+        stackTrace,
+        context: 'Opening Terms of Use link',
+        showToUser: mounted,
+        userMessage: 'Unable to open Terms of Use link.',
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final matchedLocation = GoRouterState.of(context).matchedLocation;
+    final showTermsNotice =
+        matchedLocation == AppRoute.signup || matchedLocation == AppRoute.login;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -48,10 +92,15 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 // Minimalist Branding
-                const Icon(
-                  Icons.vpn_key_rounded,
-                  size: 64,
-                  color: Color(0xFFFFC107),
+                Image.asset(
+                  'assets/images/app_logo.png',
+                  height: 72,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) => const Icon(
+                    Icons.vpn_key_rounded,
+                    size: 64,
+                    color: Color(0xFFFFC107),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 const Text(
@@ -74,6 +123,8 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                 Card(
                   elevation: 12,
                   shadowColor: Colors.black54,
+                  color: const Color(0xFF211A3A),
+                  surfaceTintColor: Colors.transparent,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(24),
                   ),
@@ -104,67 +155,100 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                         if (_loading)
                           const CircularProgressIndicator()
                         else
-                          ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: Colors.black87,
-                              elevation: 2,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                                vertical: 16,
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: Colors.black87,
+                                elevation: 5,
+                                minimumSize: const Size.fromHeight(56),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                  vertical: 16,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  side: BorderSide(color: Colors.grey.shade300),
+                                ),
                               ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                side: BorderSide(color: Colors.grey.shade300),
-                              ),
-                            ),
-                            icon: SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: Image.asset(
-                                'assets/images/google_logo.png',
+                              icon: SizedBox(
                                 width: 24,
                                 height: 24,
+                                child: Image.asset(
+                                  'assets/images/google_logo.png',
+                                  width: 24,
+                                  height: 24,
+                                ),
                               ),
-                            ),
-                            label: const Text(
-                              'Sign in with Google',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
+                              label: const Text(
+                                'Sign in with Google',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                            ),
-                            onPressed: () async {
-                              setState(() {
-                                _loading = true;
-                                _error = null;
-                              });
-                              try {
-                                await ref
-                                    .read(authServiceProvider)
-                                    .signInWithGoogle();
-                                if (!kIsWeb && context.mounted) {
-                                  context.goNamed(AppRoute.welcomeName);
-                                }
-                              } catch (e, stackTrace) {
-                                ErrorHandler.handle(
-                                  e,
-                                  stackTrace,
-                                  context: 'Google Sign-In',
-                                  showToUser: true,
-                                );
+                              onPressed: () async {
                                 setState(() {
-                                  _error = 'Sign in failed: $e';
+                                  _loading = true;
+                                  _error = null;
                                 });
-                              } finally {
-                                if (mounted) {
+                                try {
+                                  await ref
+                                      .read(authServiceProvider)
+                                      .signInWithGoogle();
+                                  if (!kIsWeb && context.mounted) {
+                                    context.goNamed(AppRoute.welcomeName);
+                                  }
+                                } catch (e, stackTrace) {
+                                  ErrorHandler.handle(
+                                    e,
+                                    stackTrace,
+                                    context: 'Google Sign-In',
+                                    showToUser: true,
+                                  );
                                   setState(() {
-                                    _loading = false;
+                                    _error = 'Sign in failed: $e';
                                   });
+                                } finally {
+                                  if (mounted) {
+                                    setState(() {
+                                      _loading = false;
+                                    });
+                                  }
                                 }
-                              }
-                            },
+                              },
+                            ),
                           ),
+                        if (showTermsNotice) ...[
+                          const SizedBox(height: 20),
+                          Text.rich(
+                            TextSpan(
+                              text: 'By signing in, you agree to our ',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.white70,
+                                height: 1.5,
+                              ),
+                              children: [
+                                TextSpan(
+                                  text: 'Terms of Use',
+                                  style: TextStyle(
+                                    color: const Color(0xFFD1C4E9),
+                                    fontWeight: FontWeight.w600,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                  recognizer: _termsRecognizer,
+                                ),
+                                const TextSpan(
+                                  text:
+                                      ' and acknowledge our privacy practices.',
+                                ),
+                              ],
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
                       ],
                     ),
                   ),

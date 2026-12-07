@@ -9,5 +9,5 @@ class AppConstants {
   static const String webAppLocalUrl = '$baseUrlLocal$appPath';
   static const String webAppHashUrl = '$baseUrlProd$appPath#';
   static const String mobileRedirectUri =
-      'com.orderzapp.retailer://login-callback';
+      'com.yourorder.retailer://login-callback';
 }

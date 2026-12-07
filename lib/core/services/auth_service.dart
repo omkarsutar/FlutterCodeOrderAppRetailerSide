@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../config/supabase_config.dart';
 import '../utils/platform/web_utils.dart';
 import '../providers/user_profile_state_provider.dart';
 
@@ -9,7 +11,6 @@ import '../../router/app_router.dart';
 
 import '../providers/core_providers.dart';
 import '../../features/postLogin/users/user_barrel.dart';
-import '../constants/app_constants.dart';
 import '../exceptions/app_exceptions.dart';
 import 'connectivity_service.dart';
 import 'rbac_service.dart';
@@ -20,29 +21,51 @@ class AuthService {
   final RbacService _rbacService;
   final Ref _ref;
   StreamSubscription<List<Map<String, dynamic>>>? _profileSubscription;
+  bool _googleSignInInitialized = false;
 
   AuthService(this._client, this._rbacService, this._ref);
 
-  /// Sign in with Google and load user profile
+  /// Sign in with Google:
+  /// - Web / PWA: uses Supabase OAuth redirect (works reliably in standalone PWAs)
+  /// - Mobile (Android/iOS): uses native Google Sign-In + Supabase signInWithIdToken
   Future<void> signInWithGoogle() async {
-    final String redirectUri;
-    if (kIsWeb) {
-      final base = Uri.base;
-      final normalizedPath = base.path.endsWith('/')
-          ? base.path
-          : '${base.path}/';
-      redirectUri = '${base.origin}$normalizedPath';
-    } else {
-      redirectUri = AppConstants.mobileRedirectUri;
-    }
-
     try {
       if (!await ConnectivityService.isOnline()) {
         throw NoInternetException();
       }
-      await _client.auth.signInWithOAuth(
-        OAuthProvider.google,
-        redirectTo: redirectUri,
+
+      if (kIsWeb) {
+        final base = Uri.base;
+        final normalizedPath = base.path.endsWith('/')
+            ? base.path
+            : '${base.path}/';
+        await _client.auth.signInWithOAuth(
+          OAuthProvider.google,
+          redirectTo: '${base.origin}$normalizedPath',
+        );
+        return;
+      }
+
+      if (!_googleSignInInitialized) {
+        await GoogleSignIn.instance.initialize(
+          serverClientId: SupabaseConfig.googleWebClientId,
+        );
+        _googleSignInInitialized = true;
+      }
+
+      final googleUser = await GoogleSignIn.instance.authenticate();
+      final idToken = googleUser.authentication.idToken;
+      if (idToken == null) {
+        throw const AuthException('No ID Token found from Google Sign-In.');
+      }
+
+      final authorization = await googleUser.authorizationClient
+          .authorizationForScopes(const ['email', 'profile']);
+
+      await _client.auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: idToken,
+        accessToken: authorization?.accessToken,
       );
     } catch (e, stackTrace) {
       ErrorHandler.handle(
@@ -157,6 +180,13 @@ class AuthService {
   /// Sign out the current user
   Future<void> signOut() async {
     _rbacService.clearCache();
+    if (!kIsWeb && _googleSignInInitialized) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (e) {
+        debugPrint('AuthService: GoogleSignIn signOut warning: $e');
+      }
+    }
     await _client.auth.signOut();
     disposeProfileStream();
     _ref.read(userProfileStateProvider.notifier).clearProfile();

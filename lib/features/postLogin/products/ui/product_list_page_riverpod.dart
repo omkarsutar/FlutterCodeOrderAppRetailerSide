@@ -218,8 +218,7 @@ class _ProductListPageRiverpodState<T>
                   height: 1.1,
                 ),
               ),
-            )
-            .toList(),
+            ),
         const SizedBox(height: 2),
         Text(
           value,
@@ -478,7 +477,7 @@ class _ProductListPageRiverpodState<T>
                             : RefreshIndicator(
                                 onRefresh: () async {
                                   // Refresh the underlying stream provider
-                                  ref.refresh(widget.streamProvider);
+                                  final _ = ref.refresh(widget.streamProvider);
                                 },
                                 child: CustomScrollView(
                                   physics:
@@ -715,7 +714,7 @@ class _ProductListPageRiverpodState<T>
             const SizedBox(height: 32),
             FilledButton.icon(
               onPressed: () {
-                ref.refresh(widget.streamProvider);
+                final _ = ref.refresh(widget.streamProvider);
               },
               icon: const Icon(Icons.refresh),
               label: const Text('Retry'),

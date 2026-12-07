@@ -218,7 +218,7 @@ class _EntityListPageRiverpodState<T>
 
                   return RefreshIndicator(
                     onRefresh: () async {
-                      ref.refresh(widget.streamProvider);
+                      final _ = ref.refresh(widget.streamProvider);
                     },
                     child: ListView.builder(
                       physics: const AlwaysScrollableScrollPhysics(),

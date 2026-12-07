@@ -78,12 +78,6 @@ class _ProductListTileState extends ConsumerState<ProductListTile> {
             .getFieldValue(widget.entity, ModelProductFields.productWeightUnit)
             ?.toString() ??
         '';
-    final retailerRate =
-        widget.adapter.getFieldValue(
-              widget.entity,
-              ModelProductFields.purchaseRateForRetailer,
-            )
-            as num?;
     final mrp =
         widget.adapter.getFieldValue(widget.entity, ModelProductFields.mrp)
             as num?;

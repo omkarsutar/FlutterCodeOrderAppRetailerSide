@@ -263,8 +263,8 @@ class EntityViewPageRiverpod<T> extends ConsumerWidget {
                         transformationController.value = Matrix4.identity();
                       } else {
                         // Zoom in to 2x on double tap
-                        transformationController.value = Matrix4.identity()
-                          ..scale(2.5);
+                        transformationController.value =
+                            Matrix4.diagonal3Values(2.5, 2.5, 1.0);
                       }
                     },
                     child: InteractiveViewer(

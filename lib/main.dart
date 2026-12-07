@@ -20,7 +20,7 @@ void main() async {
 
   await Supabase.initialize(
     url: SupabaseConfig.supabaseUrl,
-    anonKey: SupabaseConfig.supabaseAnonKey,
+    publishableKey: SupabaseConfig.supabaseAnonKey,
     authOptions: const FlutterAuthClientOptions(autoRefreshToken: true),
   );
 
@@ -50,7 +50,7 @@ void main() async {
   ErrorWidget.builder = (FlutterErrorDetails details) {
     return SelectableText(
       details.exceptionAsString(),
-      style: const TextStyle(color: const Color(0xFFE53935), fontSize: 14),
+      style: const TextStyle(color: Color(0xFFE53935), fontSize: 14),
     );
   };
 

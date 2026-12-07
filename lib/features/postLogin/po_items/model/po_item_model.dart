@@ -154,18 +154,22 @@ class ModelPoItem {
     if (productId != null) map[ModelPoItemFields.productId] = productId;
     // if (itemName != null) map[ModelPoItemFields.itemName] = itemName;
     if (itemQty != null) map[ModelPoItemFields.itemQty] = itemQty; // double
-    if (itemSellRate != null)
+    if (itemSellRate != null) {
       map[ModelPoItemFields.itemSellRate] = itemSellRate;
+    }
     if (itemPrice != null) map[ModelPoItemFields.itemPrice] = itemPrice;
     // if (itemUnitMrp != null) map[ModelPoItemFields.itemUnitMrp] = itemUnitMrp;
-    if (profitToShop != null)
+    if (profitToShop != null) {
       map[ModelPoItemFields.profitToShop] = profitToShop;
+    }
     if (createdBy != null) map[ModelPoItemFields.createdBy] = createdBy;
     if (updatedBy != null) map[ModelPoItemFields.updatedBy] = updatedBy;
-    if (createdAt != null)
+    if (createdAt != null) {
       map[ModelPoItemFields.createdAt] = createdAt!.toIso8601String();
-    if (updatedAt != null)
+    }
+    if (updatedAt != null) {
       map[ModelPoItemFields.updatedAt] = updatedAt!.toIso8601String();
+    }
 
     return map;
   }

@@ -32,7 +32,7 @@ class PoItemPillList extends ConsumerWidget {
 
         return productsAsync.when(
           loading: () => const SizedBox.shrink(),
-          error: (_, __) => const SizedBox.shrink(),
+          error: (_, _) => const SizedBox.shrink(),
           data: (products) {
             return Column(
               children: items.map((item) {

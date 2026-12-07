@@ -9,7 +9,7 @@ class ProductListState {
   final String searchQuery;
   final String? selectedType;
 
-  const ProductListState({this.searchQuery = '', this.selectedType = null});
+  const ProductListState({this.searchQuery = '', this.selectedType});
 
   ProductListState copyWith({
     String? searchQuery,

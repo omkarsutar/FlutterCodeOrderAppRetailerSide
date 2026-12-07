@@ -32,19 +32,7 @@ class PurchaseOrderListTile extends ConsumerStatefulWidget {
 }
 
 class _PurchaseOrderListTileState extends ConsumerState<PurchaseOrderListTile> {
-  bool _isUpdating = false;
   bool _isExpanded = false;
-
-  void _onStatusChanged(String? newStatus) {
-    if (newStatus == null) return;
-    PurchaseOrderTileLogic.updateStatus(
-      context: context,
-      ref: ref,
-      entity: widget.entity,
-      newStatus: newStatus,
-      setUpdating: (val) => setState(() => _isUpdating = val),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {

@@ -401,7 +401,7 @@ class _EntityFormPageRiverpodState<T>
       }).toList();
 
       return DropdownButtonFormField<String>(
-        value: _dropdownValues[field.name] ?? items.firstOrNull?.value,
+        initialValue: _dropdownValues[field.name] ?? items.firstOrNull?.value,
         decoration: InputDecoration(
           labelText: field.label,
           border: const OutlineInputBorder(),
@@ -456,7 +456,7 @@ class _EntityFormPageRiverpodState<T>
     }
 
     return DropdownButtonFormField<String>(
-      value: safeCurrentValue,
+      initialValue: safeCurrentValue,
       decoration: InputDecoration(
         labelText: field.label,
         border: const OutlineInputBorder(),

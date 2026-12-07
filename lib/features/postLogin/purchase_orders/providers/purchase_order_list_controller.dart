@@ -199,8 +199,9 @@ class PurchaseOrderListController
           if (routeName?.contains(query) ?? false) return true;
 
           if (po.status?.toLowerCase().contains(query) ?? false) return true;
-          if (po.userComment?.toLowerCase().contains(query) ?? false)
+          if (po.userComment?.toLowerCase().contains(query) ?? false) {
             return true;
+          }
         }
 
         return false;

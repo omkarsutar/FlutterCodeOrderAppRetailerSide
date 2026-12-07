@@ -73,7 +73,7 @@ class CartController {
             confirmColor: Colors.green,
           );
 
-          if (confirm == true) {
+          if (confirm == true && context.mounted) {
             final viewData = ref.read(cartViewLogicProvider);
             await placeOrder(context, viewData, isPending: true);
           }
@@ -136,7 +136,7 @@ class CartController {
       confirmColor: Colors.green,
     );
 
-    if (confirm == true) {
+    if (confirm == true && context.mounted) {
       await placeOrder(context, viewData);
     }
   }

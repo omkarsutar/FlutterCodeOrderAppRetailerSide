@@ -272,7 +272,7 @@ class _PurchaseOrderListByShopIDState
           return PurchaseOrderListTile(
             entity: displayListItem,
             adapter: ref.watch(purchaseOrderAdapterProvider),
-            onTap: () => null,
+            onTap: () {},
           );
         } else {
           // Bottom padding for FAB

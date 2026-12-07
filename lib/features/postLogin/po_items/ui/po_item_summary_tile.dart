@@ -19,11 +19,11 @@ class PoItemSummaryTile extends StatelessWidget {
   }
 
   String get _rateText => item.itemSellRate != null
-      ? '${item.itemSellRate!.toStringAsFixed(2)}'
+      ? item.itemSellRate!.toStringAsFixed(2)
       : '-';
 
   String get _amountText =>
-      item.itemPrice != null ? '${item.itemPrice!.toStringAsFixed(2)}' : '-';
+      item.itemPrice != null ? item.itemPrice!.toStringAsFixed(2) : '-';
 
   @override
   Widget build(BuildContext context) {

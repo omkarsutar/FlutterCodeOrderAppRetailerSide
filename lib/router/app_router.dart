@@ -20,8 +20,19 @@ import '../features/postLogin/vacation_mode/vacation_mode_screen.dart';
 import '../core/routing/module_route_generator.dart';
 import '../core/services/rbac_service.dart';
 
+class _RouterRefreshNotifier extends ChangeNotifier {
+  void refresh() => notifyListeners();
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
+  final refreshListenable = _RouterRefreshNotifier();
+  ref.listen(appConfigProvider, (previous, next) {
+    refreshListenable.refresh();
+  });
+  ref.onDispose(refreshListenable.dispose);
+
   return GoRouter(
+    refreshListenable: refreshListenable,
     routes: [
       ...authRoutes,
       ...ProductsRoutesJson.routes,
@@ -53,7 +64,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       final appConfig = ref.read(appConfigProvider).valueOrNull;
       if (appConfig != null && appConfig.vacationMode) {
         if (state.uri.path != AppRoute.vacation) {
-          debugPrint('AppRouter: Vacation Mode active -> Redirecting to Vacation Screen');
+          debugPrint(
+            'AppRouter: Vacation Mode active -> Redirecting to Vacation Screen',
+          );
           return AppRoute.vacation;
         }
         return null; // Stay on vacation screen

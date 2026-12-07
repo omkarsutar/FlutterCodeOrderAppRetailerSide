@@ -10,6 +10,8 @@ class PurchaseOrderTileLogic {
     switch (status.toLowerCase()) {
       case 'confirmed':
         return Colors.green;
+      case 'billed':
+        return Colors.purple;
       case 'delivered':
         return Colors.blue;
       case 'cancelled':
@@ -23,6 +25,7 @@ class PurchaseOrderTileLogic {
   static const List<String> statusOptions = [
     'pending',
     'confirmed',
+    'billed',
     'delivered',
     'cancelled',
   ];

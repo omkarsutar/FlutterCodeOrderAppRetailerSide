@@ -46,6 +46,7 @@ class _CustomDrawerState extends ConsumerState<CustomDrawer> {
     final rbacService = ref.watch(rbacServiceProvider);
     final avatarUrl = ref.watch(userAvatarUrlProvider);
     final displayName = _userDisplayName();
+    final userEmail = Supabase.instance.client.auth.currentUser?.email;
     final theme = Theme.of(context);
     final l10n = ref.watch(l10nProvider);
     final isLoggedIn = Supabase.instance.client.auth.currentSession != null;
@@ -150,6 +151,17 @@ class _CustomDrawerState extends ConsumerState<CustomDrawer> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
+                if (userEmail != null && userEmail.isNotEmpty)
+                  Text(
+                    userEmail,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w300,
+                      color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 if (rbacService.roleName != null)
                   Text(
                     '${l10n['role'] ?? 'Role'}: ${rbacService.roleName!}',

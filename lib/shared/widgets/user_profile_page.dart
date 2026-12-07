@@ -62,6 +62,7 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
   Widget build(BuildContext context) {
     final profileAsync = ref.watch(enrichedUserProfileProvider);
     final avatarUrl = ref.watch(userAvatarUrlProvider);
+    final userEmail = Supabase.instance.client.auth.currentUser?.email;
     final theme = Theme.of(context);
 
     return profileAsync.when(
@@ -156,6 +157,16 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
                       ),
                       textAlign: TextAlign.center,
                     ),
+                    if (userEmail != null && userEmail.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        userEmail,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                     const SizedBox(height: 4),
                     Text(
                       profile.resolvedLabels['role_id_label'] ??

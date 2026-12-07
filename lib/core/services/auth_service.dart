@@ -27,9 +27,11 @@ class AuthService {
   Future<void> signInWithGoogle() async {
     final String redirectUri;
     if (kIsWeb) {
-      redirectUri = kReleaseMode
-          ? AppConstants.webAppProdUrl
-          : AppConstants.webAppLocalUrl;
+      final base = Uri.base;
+      final normalizedPath = base.path.endsWith('/')
+          ? base.path
+          : '${base.path}/';
+      redirectUri = '${base.origin}$normalizedPath';
     } else {
       redirectUri = AppConstants.mobileRedirectUri;
     }

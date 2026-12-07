@@ -82,7 +82,7 @@ class WelcomePage extends StatelessWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        'ORDERZAPP',
+                        'YOURORDER',
                         style: TextStyle(
                           fontSize: titleFontSize,
                           fontWeight: FontWeight.w900,

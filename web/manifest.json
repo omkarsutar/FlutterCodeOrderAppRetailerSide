@@ -1,6 +1,6 @@
 {
-    "name": "Orderzapp",
-    "short_name": "Orderzapp",
+    "name": "YourOrder",
+    "short_name": "YourOrder",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

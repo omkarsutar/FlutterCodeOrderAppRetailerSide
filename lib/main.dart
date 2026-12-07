@@ -89,7 +89,7 @@ class _MainAppState extends ConsumerState<MainApp> {
       child: RoleChangeDetector(
         child: RetailerShopLinkChangeDetector(
           child: MaterialApp.router(
-            title: 'Orderzapp',
+            title: 'YourOrder',
             scaffoldMessengerKey: scaffoldMessengerKey,
             routerConfig: router,
             theme: ThemeData(

@@ -126,7 +126,7 @@ class _CustomDrawerState extends ConsumerState<CustomDrawer> {
                       ),
                     ),
                     Text(
-                      "Orderzapp",
+                      "YourOrder",
                       style: TextStyle(
                         color: theme.colorScheme.onPrimary,
                         fontWeight: FontWeight.bold,
@@ -141,7 +141,7 @@ class _CustomDrawerState extends ConsumerState<CustomDrawer> {
                           '{name}',
                           displayName,
                         )
-                      : l10n['welcome_orderzapp'] ?? 'Welcome to Orderzapp',
+                      : l10n['welcome_orderzapp'] ?? 'Welcome to YourOrder',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w400,

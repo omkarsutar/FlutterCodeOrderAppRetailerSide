@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers/auth_providers.dart';
@@ -142,6 +143,9 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                                 await ref
                                     .read(authServiceProvider)
                                     .signInWithGoogle();
+                                if (!kIsWeb && context.mounted) {
+                                  context.goNamed(AppRoute.welcomeName);
+                                }
                               } catch (e, stackTrace) {
                                 ErrorHandler.handle(
                                   e,

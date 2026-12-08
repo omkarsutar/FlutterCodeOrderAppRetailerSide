@@ -12,9 +12,11 @@ import 'core/utils/platform/web_utils.dart';
 import 'core/config/supabase_config.dart';
 import 'core/globals.dart';
 import 'core/providers/auth_providers.dart';
+import 'core/providers/core_providers.dart';
 import 'core/providers/localization_provider.dart';
 import 'core/services/connectivity_service.dart';
 import 'router/app_router.dart';
+import 'router/app_routes.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -88,10 +90,19 @@ class _MainAppState extends ConsumerState<MainApp> {
       try {
         await pushNotificationService.initialize(
           onCampaignTap: () {
-            ref.read(routerProvider).goNamed(ProductsRoutesJson.listRouteName);
+            final router = ref.read(routerProvider);
+            final hasSession =
+                Supabase.instance.client.auth.currentSession != null;
+            final isRbacInitialized = ref
+                .read(rbacServiceProvider)
+                .isInitialized;
+            if (hasSession && !isRbacInitialized) {
+              router.go(AppRoute.loading);
+              return;
+            }
+            router.goNamed(ProductsRoutesJson.listRouteName);
           },
         );
-        await pushNotificationService.handleInitialNotificationTap();
       } catch (error, stackTrace) {
         debugPrint(
           'Retailer push notification initialization failed: '
@@ -106,6 +117,7 @@ class _MainAppState extends ConsumerState<MainApp> {
         await authService.loadAndStoreUserProfile();
         await authService.syncPushNotificationToken();
       }
+      await pushNotificationService.handleInitialNotificationTap();
     });
   }
 

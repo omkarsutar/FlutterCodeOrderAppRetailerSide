@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/exceptions/app_exceptions.dart';
 import '../../../../core/services/connectivity_service.dart';
@@ -105,39 +104,6 @@ class CartOrderService {
         updatedBy: userId,
       );
       await poItemService.create(item);
-    }
-
-    // WhatsApp sharing
-    // await shareOrderToWhatsApp(viewData);
-  }
-
-  Future<void> shareOrderToWhatsApp(ProcessedCartData viewData) async {
-    final buffer = StringBuffer();
-    buffer.writeln('🛒 *Order Details*');
-    buffer.writeln('');
-    buffer.writeln('Total Items: ${viewData.itemCount}');
-    buffer.writeln('');
-    buffer.writeln('📋 *Items:*');
-
-    for (var processedItem in viewData.items) {
-      buffer.writeln('');
-      buffer.writeln('▪️ ${processedItem.productName}');
-      buffer.writeln('   Qty: ${processedItem.formattedQty}');
-    }
-
-    buffer.writeln('');
-    buffer.writeln('━━━━━━━━━━━━━━━');
-    buffer.writeln('💰 *Total Amount:* ₹${viewData.totalAmount}');
-    buffer.writeln('📈 *Shop Profit:* ₹${viewData.totalProfit}');
-
-    final message = Uri.encodeComponent(buffer.toString());
-    final whatsappUrl = 'https://wa.me/919421582162?text=$message';
-    final uri = Uri.parse(whatsappUrl);
-
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else {
-      debugPrint('[CartOrderService] Could not launch WhatsApp');
     }
   }
 }

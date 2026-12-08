@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/providers/app_config_provider.dart';
 import '../services/cart_order_service.dart';
 import 'cart_providers.dart';
 import 'cart_view_logic.dart';
@@ -168,7 +170,10 @@ class CartController {
         Navigator.of(context).pop();
 
         // Show premium Thank You dialog
-        await _showThankYouDialog(context);
+        await _showThankYouDialog(
+          context,
+          isGuest: roleName?.toLowerCase() == 'guest',
+        );
       }
       ref.read(cartProvider.notifier).clearCart();
     } catch (e) {
@@ -184,6 +189,58 @@ class CartController {
         );
       }
     }
+  }
+
+  Future<void> _openGuestActivationWhatsApp(BuildContext context) async {
+    final rawPhoneNumber = ref
+        .read(appConfigProvider)
+        .valueOrNull
+        ?.guestActivationWhatsappNumber;
+    if (rawPhoneNumber == null || rawPhoneNumber.isEmpty) {
+      _showWhatsAppError(
+        context,
+        'WhatsApp activation number is not configured. Please contact support.',
+      );
+      return;
+    }
+
+    final phoneNumber = rawPhoneNumber.replaceAll(RegExp(r'\D'), '');
+    if (!RegExp(r'^\d{7,15}$').hasMatch(phoneNumber)) {
+      _showWhatsAppError(
+        context,
+        'WhatsApp activation number is invalid. Please contact support.',
+      );
+      return;
+    }
+
+    final userEmail = ref.read(supabaseClientProvider).auth.currentUser?.email;
+    final message =
+        'नमस्ते YourOrder,\n\n'
+        'इस ऑर्डर को पूरा करने के लिए कृपया मेरा शॉप अकाउंट एक्टिवेट करें।'
+        '${userEmail == null || userEmail.isEmpty ? '' : '\n\n$userEmail'}';
+    final whatsappUri = Uri.https('wa.me', '/$phoneNumber', {'text': message});
+
+    try {
+      final launched = await launchUrl(
+        whatsappUri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!context.mounted) return;
+      if (!launched) {
+        _showWhatsAppError(context, 'Unable to open WhatsApp.');
+      }
+    } catch (error) {
+      if (context.mounted) {
+        _showWhatsAppError(context, 'Unable to open WhatsApp: $error');
+      }
+    }
+  }
+
+  void _showWhatsAppError(BuildContext context, String message) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> clearCart(BuildContext context) async {
@@ -230,13 +287,16 @@ class CartController {
     );
   }
 
-  Future<void> _showThankYouDialog(BuildContext context) {
+  Future<void> _showThankYouDialog(
+    BuildContext context, {
+    required bool isGuest,
+  }) {
     final l10n = ref.read(l10nProvider);
     return showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (context) {
-        final theme = Theme.of(context);
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
         return Dialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
@@ -292,9 +352,14 @@ class CartController {
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      context.goNamed('products');
+                    onPressed: () async {
+                      Navigator.of(dialogContext).pop();
+                      if (isGuest) {
+                        await _openGuestActivationWhatsApp(context);
+                      }
+                      if (context.mounted) {
+                        context.goNamed('products');
+                      }
                     },
                     style: FilledButton.styleFrom(
                       backgroundColor: Colors.green[700],

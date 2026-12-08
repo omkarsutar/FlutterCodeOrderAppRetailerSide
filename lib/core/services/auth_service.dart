@@ -13,6 +13,7 @@ import '../providers/core_providers.dart';
 import '../../features/postLogin/users/user_barrel.dart';
 import '../exceptions/app_exceptions.dart';
 import 'connectivity_service.dart';
+import 'retailer_push_notification_service.dart';
 import 'rbac_service.dart';
 import 'error_handler.dart';
 
@@ -20,10 +21,16 @@ class AuthService {
   final SupabaseClient _client;
   final RbacService _rbacService;
   final Ref _ref;
+  final RetailerPushNotificationService _pushNotificationService;
   StreamSubscription<List<Map<String, dynamic>>>? _profileSubscription;
   bool _googleSignInInitialized = false;
 
-  AuthService(this._client, this._rbacService, this._ref);
+  AuthService(
+    this._client,
+    this._rbacService,
+    this._ref,
+    this._pushNotificationService,
+  );
 
   /// Sign in with Google:
   /// - Web / PWA: uses Supabase OAuth redirect (works reliably in standalone PWAs)
@@ -87,9 +94,11 @@ class AuthService {
             webUtils.cleanUrlParameters();
           }
           await loadAndStoreUserProfile();
+          await syncPushNotificationToken();
           initializeUserProfileStream();
           break;
         case AuthChangeEvent.signedOut:
+          _pushNotificationService.clearActiveUser();
           disposeProfileStream();
           _ref.read(userProfileStateProvider.notifier).clearProfile();
           _ref.read(routerProvider).go('/'); // Navigate to welcome page
@@ -177,8 +186,42 @@ class AuthService {
     _profileSubscription = null;
   }
 
+  Future<void> syncPushNotificationToken() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+
+    try {
+      await _pushNotificationService.registerDeviceToken(
+        userId: userId,
+        roleName: _rbacService.roleName,
+      );
+    } catch (error, stackTrace) {
+      ErrorHandler.handle(
+        error,
+        stackTrace,
+        context: 'Registering retailer push notification token',
+        showToUser: false,
+        logLevel: ErrorLogLevel.error,
+      );
+    }
+  }
+
   /// Sign out the current user
   Future<void> signOut() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId != null) {
+      try {
+        await _pushNotificationService.unregisterDeviceToken(userId);
+      } catch (error, stackTrace) {
+        ErrorHandler.handle(
+          error,
+          stackTrace,
+          context: 'Removing retailer push notification token on sign out',
+          showToUser: false,
+          logLevel: ErrorLogLevel.warning,
+        );
+      }
+    }
     _rbacService.clearCache();
     if (!kIsWeb && _googleSignInInitialized) {
       try {

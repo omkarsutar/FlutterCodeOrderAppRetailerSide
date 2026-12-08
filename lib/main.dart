@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter_supabase_order_app_mobile/features/postLogin/products/product_routes_json.dart';
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/products/product_barrel.dart';
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/retailer_shop_links/retailer_shop_link_barrel.dart';
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/users/user_barrel.dart';
@@ -14,9 +16,19 @@ import 'core/providers/localization_provider.dart';
 import 'core/services/connectivity_service.dart';
 import 'router/app_router.dart';
 
-
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    try {
+      await Firebase.initializeApp();
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Firebase initialization failed; retailer notifications are '
+        'unavailable: $error\n$stackTrace',
+      );
+    }
+  }
 
   await Supabase.initialize(
     url: SupabaseConfig.supabaseUrl,
@@ -69,14 +81,30 @@ class _MainAppState extends ConsumerState<MainApp> {
   void initState() {
     super.initState();
 
-    // Initialize auth listener using the provider
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(authServiceProvider).initializeAuthListener();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final pushNotificationService = ref.read(
+        retailerPushNotificationServiceProvider,
+      );
+      try {
+        await pushNotificationService.initialize(
+          onCampaignTap: () {
+            ref.read(routerProvider).goNamed(ProductsRoutesJson.listRouteName);
+          },
+        );
+        await pushNotificationService.handleInitialNotificationTap();
+      } catch (error, stackTrace) {
+        debugPrint(
+          'Retailer push notification initialization failed: '
+          '$error\n$stackTrace',
+        );
+      }
 
-      // Load profile if session is already active
+      final authService = ref.read(authServiceProvider);
+      authService.initializeAuthListener();
       final session = Supabase.instance.client.auth.currentSession;
       if (session != null) {
-        ref.read(authServiceProvider).loadAndStoreUserProfile();
+        await authService.loadAndStoreUserProfile();
+        await authService.syncPushNotificationToken();
       }
     });
   }
@@ -182,7 +210,9 @@ class RoleChangeDetector extends ConsumerWidget {
         Future.delayed(const Duration(milliseconds: 500), () async {
           try {
             // 1. Force reload profile and RBAC permissions
-            await ref.read(authServiceProvider).loadAndStoreUserProfile();
+            final authService = ref.read(authServiceProvider);
+            await authService.loadAndStoreUserProfile();
+            await authService.syncPushNotificationToken();
 
             // 2. Refresh router to re-evaluate redirects and home page
             ref.read(routerProvider).refresh();

@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter_app_badger/flutter_app_badger.dart';
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/products/product_routes_json.dart';
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/products/product_barrel.dart';
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/retailer_shop_links/retailer_shop_link_barrel.dart';
@@ -18,6 +17,7 @@ import 'core/globals.dart';
 import 'core/providers/auth_providers.dart';
 import 'core/providers/core_providers.dart';
 import 'core/providers/localization_provider.dart';
+import 'core/services/app_badge_service.dart';
 import 'core/services/connectivity_service.dart';
 import 'core/services/retailer_push_notification_service.dart';
 import 'features/postLogin/notifications/retailer_notification_providers.dart';
@@ -35,7 +35,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   final unreadCount =
       (prefs.getInt('retailer_unread_notification_count') ?? 0) + 1;
   await prefs.setInt('retailer_unread_notification_count', unreadCount);
-  await FlutterAppBadger.updateBadgeCount(unreadCount);
+  await AppBadgeService.update(unreadCount);
 
   await RetailerPushNotificationService.showCampaignNotification(
     campaignId: message.data['campaign_id']?.toString(),

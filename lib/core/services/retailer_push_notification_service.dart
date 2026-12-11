@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class RetailerPushNotificationService {
@@ -271,6 +272,11 @@ class RetailerPushNotificationService {
     required String title,
     required String body,
   }) async {
+    final unreadCount =
+        (await SharedPreferences.getInstance()).getInt(
+          'retailer_unread_notification_count',
+        ) ??
+        0;
     final notifications = FlutterLocalNotificationsPlugin();
     await notifications.initialize(
       settings: const InitializationSettings(
@@ -293,13 +299,14 @@ class RetailerPushNotificationService {
       id: _notificationId(campaignId, null),
       title: title,
       body: body,
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
           _channelName,
           channelDescription: _channelDescription,
           importance: Importance.high,
           priority: Priority.high,
+          number: unreadCount,
         ),
       ),
       payload: _notificationPayload(campaignId, notificationType),

@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter_app_badger/flutter_app_badger.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/services/app_badge_service.dart';
 import 'retailer_notification.dart';
 
 final retailerNotificationChangesProvider =
@@ -68,7 +68,7 @@ final retailerUnreadNotificationCountProvider = FutureProvider.autoDispose<int>(
 
     final count = await client.rpc('get_retailer_unread_notification_count');
     final unreadCount = count is num ? count.toInt() : 0;
-    await FlutterAppBadger.updateBadgeCount(unreadCount);
+    await AppBadgeService.update(unreadCount);
     return unreadCount;
   },
 );

@@ -21,7 +21,7 @@ class RetailerPushNotificationService {
   StreamSubscription<RemoteMessage>? _foregroundSubscription;
   StreamSubscription<RemoteMessage>? _openedSubscription;
   StreamSubscription<String>? _tokenRefreshSubscription;
-  void Function()? _onCampaignTap;
+  void Function(String? notificationType, String? campaignId)? _onCampaignTap;
   String? _activeUserId;
   String? _registeredToken;
   bool _allowTokenStorage = false;
@@ -31,7 +31,10 @@ class RetailerPushNotificationService {
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   bool get _isAvailable => _isAndroid && Firebase.apps.isNotEmpty;
 
-  Future<void> initialize({required void Function() onCampaignTap}) async {
+  Future<void> initialize({
+    required void Function(String? notificationType, String? campaignId)
+    onCampaignTap,
+  }) async {
     if (!_isAvailable || _initialized) return;
 
     _onCampaignTap = onCampaignTap;
@@ -39,7 +42,10 @@ class RetailerPushNotificationService {
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       ),
-      onDidReceiveNotificationResponse: (_) => _openCampaign(),
+      onDidReceiveNotificationResponse: (response) {
+        final payload = _notificationPayloadValues(response.payload);
+        _openCampaign(payload.$1, payload.$2);
+      },
     );
 
     const channel = AndroidNotificationChannel(
@@ -72,7 +78,12 @@ class RetailerPushNotificationService {
     );
     _openedSubscription = FirebaseMessaging.onMessageOpenedApp.listen(
       (message) {
-        if (_isCampaignMessage(message.data)) _openCampaign();
+        if (_isCampaignMessage(message.data)) {
+          _openCampaign(
+            message.data['notification_type']?.toString(),
+            message.data['campaign_id']?.toString(),
+          );
+        }
       },
       onError: (Object error, StackTrace stackTrace) {
         debugPrint('Retailer notification tap listener failed: $error');
@@ -98,13 +109,19 @@ class RetailerPushNotificationService {
     final localLaunchDetails = await _localNotifications
         .getNotificationAppLaunchDetails();
     if (localLaunchDetails?.didNotificationLaunchApp == true) {
-      _openCampaign();
+      final payload = _notificationPayloadValues(
+        localLaunchDetails?.notificationResponse?.payload,
+      );
+      _openCampaign(payload.$1, payload.$2);
       return;
     }
 
     final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
     if (initialMessage != null && _isCampaignMessage(initialMessage.data)) {
-      _openCampaign();
+      _openCampaign(
+        initialMessage.data['notification_type']?.toString(),
+        initialMessage.data['campaign_id']?.toString(),
+      );
     }
   }
 
@@ -229,11 +246,53 @@ class RetailerPushNotificationService {
 
   Future<void> _showForegroundNotification(RemoteMessage message) async {
     final campaignId = message.data['campaign_id']?.toString();
-    await _localNotifications.show(
-      id: _notificationId(campaignId, message.messageId),
-      title: message.notification?.title ?? 'Retailer update',
+    await showCampaignNotification(
+      campaignId: campaignId,
+      notificationType: message.data['notification_type']?.toString(),
+      title:
+          message.notification?.title ??
+          message.data['title']?.toString() ??
+          'Retailer update',
       body:
-          message.notification?.body ?? 'There is a new update for your shop.',
+          message.notification?.body ??
+          message.data['body']?.toString() ??
+          'There is a new update for your shop.',
+    );
+  }
+
+  Future<void> dismissCampaignNotification(String campaignId) async {
+    if (!_isAvailable || !_initialized) return;
+    await _localNotifications.cancel(id: _notificationId(campaignId, null));
+  }
+
+  static Future<void> showCampaignNotification({
+    required String? campaignId,
+    required String? notificationType,
+    required String title,
+    required String body,
+  }) async {
+    final notifications = FlutterLocalNotificationsPlugin();
+    await notifications.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      ),
+    );
+    const channel = AndroidNotificationChannel(
+      _channelId,
+      _channelName,
+      description: _channelDescription,
+      importance: Importance.high,
+    );
+    await notifications
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.createNotificationChannel(channel);
+
+    await notifications.show(
+      id: _notificationId(campaignId, null),
+      title: title,
+      body: body,
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
@@ -243,11 +302,11 @@ class RetailerPushNotificationService {
           priority: Priority.high,
         ),
       ),
-      payload: campaignId,
+      payload: _notificationPayload(campaignId, notificationType),
     );
   }
 
-  int _notificationId(String? campaignId, String? messageId) {
+  static int _notificationId(String? campaignId, String? messageId) {
     final value = campaignId ?? messageId ?? DateTime.now().toIso8601String();
     var hash = 0x811c9dc5;
     for (final codeUnit in value.codeUnits) {
@@ -256,12 +315,31 @@ class RetailerPushNotificationService {
     return hash == 0 ? 1 : hash;
   }
 
-  bool _isCampaignMessage(Map<String, dynamic> data) {
+  static bool isCampaignMessage(Map<String, dynamic> data) {
     final type = data['notification_type']?.toString();
     return type == 'delivery_reminder' || type == 'offer';
   }
 
-  void _openCampaign() {
-    _onCampaignTap?.call();
+  bool _isCampaignMessage(Map<String, dynamic> data) => isCampaignMessage(data);
+
+  void _openCampaign(String? notificationType, String? campaignId) {
+    _onCampaignTap?.call(notificationType, campaignId);
+  }
+
+  static String _notificationPayload(
+    String? campaignId,
+    String? notificationType,
+  ) => '${notificationType ?? ''}|${campaignId ?? ''}';
+
+  static (String?, String?) _notificationPayloadValues(String? payload) {
+    final values = payload?.split('|');
+    final notificationType = values == null || values.isEmpty
+        ? null
+        : values.first;
+    final campaignId = values == null || values.length < 2 ? null : values[1];
+    return (
+      notificationType?.isNotEmpty == true ? notificationType : null,
+      campaignId?.isNotEmpty == true ? campaignId : null,
+    );
   }
 }

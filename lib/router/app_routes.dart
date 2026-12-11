@@ -13,6 +13,7 @@ class AppRoute {
   static const String profile = '/profile';
   static const String loading = '/loading';
   static const String cart = '/cart';
+  static const String notifications = '/notifications';
   static const String unauthorized = '/unauthorized';
   static const String vacation = '/vacation';
 
@@ -23,6 +24,7 @@ class AppRoute {
   static const String profileName = 'profile';
   static const String loadingName = 'loading';
   static const String cartName = 'cart';
+  static const String notificationsName = 'notifications';
   static const String unauthorizedName = 'unauthorized';
   static const String vacationName = 'vacation';
 

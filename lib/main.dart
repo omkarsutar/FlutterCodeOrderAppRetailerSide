@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_app_badger/flutter_app_badger.dart';
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/products/product_routes_json.dart';
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/products/product_barrel.dart';
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/retailer_shop_links/retailer_shop_link_barrel.dart';
@@ -15,8 +19,33 @@ import 'core/providers/auth_providers.dart';
 import 'core/providers/core_providers.dart';
 import 'core/providers/localization_provider.dart';
 import 'core/services/connectivity_service.dart';
+import 'core/services/retailer_push_notification_service.dart';
+import 'features/postLogin/notifications/retailer_notification_providers.dart';
 import 'router/app_router.dart';
 import 'router/app_routes.dart';
+
+@pragma('vm:entry-point')
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  await Firebase.initializeApp();
+  if (!RetailerPushNotificationService.isCampaignMessage(message.data)) {
+    return;
+  }
+
+  final prefs = await SharedPreferences.getInstance();
+  final unreadCount =
+      (prefs.getInt('retailer_unread_notification_count') ?? 0) + 1;
+  await prefs.setInt('retailer_unread_notification_count', unreadCount);
+  await FlutterAppBadger.updateBadgeCount(unreadCount);
+
+  await RetailerPushNotificationService.showCampaignNotification(
+    campaignId: message.data['campaign_id']?.toString(),
+    notificationType: message.data['notification_type']?.toString(),
+    title: message.data['title']?.toString() ?? 'Retailer update',
+    body:
+        message.data['body']?.toString() ??
+        'There is a new update for your shop.',
+  );
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,6 +59,7 @@ void main() async {
         'unavailable: $error\n$stackTrace',
       );
     }
+    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
   }
 
   await Supabase.initialize(
@@ -89,7 +119,10 @@ class _MainAppState extends ConsumerState<MainApp> {
       );
       try {
         await pushNotificationService.initialize(
-          onCampaignTap: () {
+          onCampaignTap: (notificationType, campaignId) {
+            if (campaignId != null) {
+              unawaited(markRetailerCampaignNotificationRead(ref, campaignId));
+            }
             final router = ref.read(routerProvider);
             final hasSession =
                 Supabase.instance.client.auth.currentSession != null;
@@ -100,7 +133,11 @@ class _MainAppState extends ConsumerState<MainApp> {
               router.go(AppRoute.loading);
               return;
             }
-            router.goNamed(ProductsRoutesJson.listRouteName);
+            router.goNamed(
+              notificationType == 'delivery_reminder'
+                  ? ProductsRoutesJson.listRouteName
+                  : AppRoute.notificationsName,
+            );
           },
         );
       } catch (error, stackTrace) {

@@ -15,6 +15,7 @@ import '../features/postLogin/loading_page/loading_page.dart';
 import '../features/preLogin/welcome_page.dart';
 import '../features/auth/auth_page.dart';
 import '../features/postLogin/cart/cart_barrel.dart';
+import '../features/postLogin/notifications/retailer_notifications_page.dart';
 import '../shared/widgets/shared_widget_barrel.dart';
 import '../features/postLogin/vacation_mode/vacation_mode_screen.dart';
 import '../core/routing/module_route_generator.dart';
@@ -223,6 +224,11 @@ final authRoutes = [
     name: AppRoute.cartName,
     path: AppRoute.cart,
     builder: (context, state) => const CartPage(),
+  ),
+  GoRoute(
+    name: AppRoute.notificationsName,
+    path: AppRoute.notifications,
+    builder: (context, state) => const RetailerNotificationsPage(),
   ),
   GoRoute(
     name: AppRoute.unauthorizedName,

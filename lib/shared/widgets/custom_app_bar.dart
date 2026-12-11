@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/postLogin/notifications/retailer_notification_providers.dart';
+import '../../router/app_routes.dart';
 import '../../core/providers/localization_provider.dart';
 
 class CustomAppBar extends ConsumerWidget implements PreferredSizeWidget {
@@ -19,6 +21,9 @@ class CustomAppBar extends ConsumerWidget implements PreferredSizeWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final effectivelyShowBack = showBack && context.canPop();
     final currentLang = ref.watch(languageProvider);
+    final unreadCountAsync = ref.watch(retailerUnreadNotificationCountProvider);
+    final unreadCount = unreadCountAsync.valueOrNull ?? 0;
+    final notificationLoadFailed = unreadCountAsync.hasError;
 
     return AppBar(
       leading: effectivelyShowBack
@@ -53,6 +58,23 @@ class CustomAppBar extends ConsumerWidget implements PreferredSizeWidget {
                   : 'म',
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
+          ),
+        ),
+        IconButton(
+          tooltip: notificationLoadFailed
+              ? 'Could not load unread notifications'
+              : 'Notifications',
+          onPressed: () => context.pushNamed(AppRoute.notificationsName),
+          icon: Badge(
+            isLabelVisible: unreadCount > 0 || notificationLoadFailed,
+            label: Text(
+              notificationLoadFailed
+                  ? '!'
+                  : unreadCount > 99
+                  ? '99+'
+                  : unreadCount.toString(),
+            ),
+            child: const Icon(Icons.notifications_outlined),
           ),
         ),
         ...?actions,

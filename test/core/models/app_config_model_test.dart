@@ -15,4 +15,22 @@ void main() {
 
     expect(config.guestActivationWhatsappNumber, isNull);
   });
+
+  test('enforces only builds below the configured minimum', () {
+    final config = AppConfig.fromMap({
+      'retailer_min_supported_build_number': '12',
+    });
+
+    expect(config.minimumSupportedBuildNumber, 12);
+    expect(config.requiresUpdate(11), isTrue);
+    expect(config.requiresUpdate(12), isFalse);
+    expect(config.requiresUpdate(13), isFalse);
+  });
+
+  test('defaults the minimum supported build to the first build', () {
+    final config = AppConfig.initial();
+
+    expect(config.minimumSupportedBuildNumber, 1);
+    expect(config.requiresUpdate(1), isFalse);
+  });
 }

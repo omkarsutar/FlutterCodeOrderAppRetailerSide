@@ -23,6 +23,7 @@ import 'core/services/retailer_push_notification_service.dart';
 import 'features/postLogin/notifications/retailer_notification_providers.dart';
 import 'router/app_router.dart';
 import 'router/app_routes.dart';
+import 'shared/widgets/retailer_force_update_gate.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -169,6 +170,9 @@ class _MainAppState extends ConsumerState<MainApp> {
             title: 'YourOrder',
             scaffoldMessengerKey: scaffoldMessengerKey,
             routerConfig: router,
+            builder: (context, child) => RetailerForceUpdateGate(
+              child: child ?? const SizedBox.shrink(),
+            ),
             theme: ThemeData(
               useMaterial3: true,
               fontFamily: 'Roboto',

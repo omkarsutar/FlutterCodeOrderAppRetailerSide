@@ -3,12 +3,14 @@ class AppConfig {
   final String vacationMessage;
   final DateTime? vacationUntil;
   final String? guestActivationWhatsappNumber;
+  final int minimumSupportedBuildNumber;
 
   AppConfig({
     required this.vacationMode,
     required this.vacationMessage,
     this.vacationUntil,
     this.guestActivationWhatsappNumber,
+    this.minimumSupportedBuildNumber = 1,
   });
 
   factory AppConfig.fromMap(Map<String, dynamic> map) {
@@ -22,10 +24,18 @@ class AppConfig {
           : null,
       guestActivationWhatsappNumber:
           (map['guest_activation_whatsapp_number'] as String?)?.trim(),
+      minimumSupportedBuildNumber:
+          int.tryParse(
+            map['retailer_min_supported_build_number']?.toString() ?? '',
+          ) ??
+          1,
     );
   }
 
   factory AppConfig.initial() {
     return AppConfig(vacationMode: false, vacationMessage: 'Initial State');
   }
+
+  bool requiresUpdate(int currentBuildNumber) =>
+      currentBuildNumber < minimumSupportedBuildNumber;
 }

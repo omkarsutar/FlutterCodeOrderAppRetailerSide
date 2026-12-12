@@ -7,6 +7,7 @@ class ModelUserFields {
   static const String userId = 'user_id';
   static const String fullName = 'full_name';
   static const String roleId = 'role_id';
+  static const String isActive = 'is_active';
   static const String preferredRouteId = 'preferred_route_id';
   static const String createdAt = 'created_at';
   static const String updatedAt = 'updated_at';
@@ -16,6 +17,7 @@ class ModelUser {
   final String userId; // required, PK
   final String? fullName; // nullable
   final String? roleId; // nullable FK
+  final bool isActive;
   final String? preferredRouteId; // nullable FK
   final DateTime? createdAt; // nullable, DB default
   final DateTime? updatedAt; // nullable, DB default
@@ -25,6 +27,7 @@ class ModelUser {
     required this.userId,
     this.fullName,
     this.roleId,
+    this.isActive = true,
     this.preferredRouteId,
     this.createdAt,
     this.updatedAt,
@@ -45,6 +48,7 @@ class ModelUser {
       userId: map[ModelUserFields.userId].toString(),
       fullName: map[ModelUserFields.fullName],
       roleId: map[ModelUserFields.roleId],
+      isActive: map[ModelUserFields.isActive] == true,
       preferredRouteId: map[ModelUserFields.preferredRouteId],
       createdAt: _parseDate(map[ModelUserFields.createdAt]),
       updatedAt: _parseDate(map[ModelUserFields.updatedAt]),
@@ -57,6 +61,7 @@ class ModelUser {
       if (userId.isNotEmpty && userId != 'null') ModelUserFields.userId: userId,
       if (fullName != null) ModelUserFields.fullName: fullName,
       if (roleId != null) ModelUserFields.roleId: roleId,
+      ModelUserFields.isActive: isActive,
       if (preferredRouteId != null)
         ModelUserFields.preferredRouteId: preferredRouteId,
       if (createdAt != null)
@@ -71,6 +76,7 @@ class ModelUser {
       'userId': userId,
       'fullName': fullName,
       'roleId': roleId,
+      'isActive': isActive,
       'preferredRouteId': preferredRouteId,
       'createdAt': createdAt?.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
@@ -83,6 +89,7 @@ class ModelUser {
       userId: json['userId'] as String,
       fullName: json['fullName'] as String?,
       roleId: json['roleId'] as String?,
+      isActive: json['isActive'] as bool? ?? true,
       preferredRouteId: json['preferredRouteId'] as String?,
       createdAt: DateTime.tryParse(json['createdAt'] ?? ''),
       updatedAt: DateTime.tryParse(json['updatedAt'] ?? ''),

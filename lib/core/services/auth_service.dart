@@ -94,6 +94,7 @@ class AuthService {
             webUtils.cleanUrlParameters();
           }
           await loadAndStoreUserProfile();
+          if (_client.auth.currentUser == null) return;
           await syncPushNotificationToken();
           initializeUserProfileStream();
           break;
@@ -131,6 +132,11 @@ class AuthService {
 
       final profile = ModelUser.fromMap(userData);
 
+      if (profile.isActive != true) {
+        await signOut();
+        return;
+      }
+
       // Initialize RBAC for the logged-in user BEFORE marking profile as ready
       await _rbacService.initializeRbac(userId);
 
@@ -140,11 +146,11 @@ class AuthService {
         e,
         st,
         context: 'Loading user profile',
-        showToUser: e is! NoInternetException, // Don't show redundant offline toast
-        logLevel:
-            e is NoInternetException
-                ? ErrorLogLevel.warning
-                : ErrorLogLevel.error,
+        showToUser:
+            e is! NoInternetException, // Don't show redundant offline toast
+        logLevel: e is NoInternetException
+            ? ErrorLogLevel.warning
+            : ErrorLogLevel.error,
       );
       // We don't rethrow here to prevent crashing the global initialization flow
     }
@@ -163,19 +169,25 @@ class AuthService {
         .stream(primaryKey: [ModelUserFields.userId])
         .eq(ModelUserFields.userId, userId)
         .listen(
-          (snapshot) {
+          (snapshot) async {
             if (snapshot.isNotEmpty) {
               final updatedProfile = ModelUser.fromMap(snapshot.first);
+              if (updatedProfile.isActive != true) {
+                await signOut();
+                return;
+              }
               _ref
                   .read(userProfileStateProvider.notifier)
                   .setProfile(updatedProfile);
             }
           },
           onError: (error, stackTrace) {
-            _ref.read(loggerServiceProvider).error(
-              'Error in userProfileStream (AuthService): $error',
-              stackTrace is StackTrace ? stackTrace : null,
-            );
+            _ref
+                .read(loggerServiceProvider)
+                .error(
+                  'Error in userProfileStream (AuthService): $error',
+                  stackTrace is StackTrace ? stackTrace : null,
+                );
           },
         );
   }

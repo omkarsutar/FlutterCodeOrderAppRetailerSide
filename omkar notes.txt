@@ -1,0 +1,1 @@
+when the app is getting fcm notification from server on one mobile it is not showing app icon in app tray beside app name "YourOrder" and in one mobile it is not showing app icon in the topmost bar of mobile where battery percentage or provider range is showing

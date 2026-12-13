@@ -4,7 +4,6 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app_badge_service.dart';
@@ -253,10 +252,7 @@ class RetailerPushNotificationService {
 
   Future<void> _showForegroundNotification(RemoteMessage message) async {
     final campaignId = message.data['campaign_id']?.toString();
-    final preferences = await SharedPreferences.getInstance();
-    final unreadCount =
-        (preferences.getInt('retailer_unread_notification_count') ?? 0) + 1;
-    await preferences.setInt('retailer_unread_notification_count', unreadCount);
+    final unreadCount = await _getUnreadNotificationCount();
     await AppBadgeService.update(unreadCount);
 
     await showCampaignNotification(
@@ -270,6 +266,7 @@ class RetailerPushNotificationService {
           message.notification?.body ??
           message.data['body']?.toString() ??
           'There is a new update for your shop.',
+      unreadCount: unreadCount,
     );
   }
 
@@ -283,12 +280,8 @@ class RetailerPushNotificationService {
     required String? notificationType,
     required String title,
     required String body,
+    int unreadCount = 0,
   }) async {
-    final unreadCount =
-        (await SharedPreferences.getInstance()).getInt(
-          'retailer_unread_notification_count',
-        ) ??
-        0;
     final notifications = FlutterLocalNotificationsPlugin();
     await notifications.initialize(
       settings: const InitializationSettings(
@@ -363,7 +356,27 @@ class RetailerPushNotificationService {
   bool _isCampaignMessage(Map<String, dynamic> data) => isCampaignMessage(data);
 
   void _openCampaign(String? notificationType, String? campaignId) {
+    if (campaignId != null) {
+      unawaited(_markCampaignRead(campaignId));
+    }
     _onCampaignTap?.call(notificationType, campaignId);
+  }
+
+  Future<void> _markCampaignRead(String campaignId) async {
+    try {
+      await _client.rpc(
+        'mark_retailer_campaign_notification_read',
+        params: {'p_campaign_id': campaignId},
+      );
+      await AppBadgeService.update(await _getUnreadNotificationCount());
+    } catch (error) {
+      debugPrint('Could not mark retailer notification read: $error');
+    }
+  }
+
+  Future<int> _getUnreadNotificationCount() async {
+    final count = await _client.rpc('get_retailer_unread_notification_count');
+    return count is num ? count.toInt() : 0;
   }
 
   static String _notificationPayload(

@@ -7,6 +7,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'app_badge_service.dart';
+
 class RetailerPushNotificationService {
   RetailerPushNotificationService(this._client);
 
@@ -14,6 +16,10 @@ class RetailerPushNotificationService {
   static const _channelName = 'Retailer announcements';
   static const _channelDescription =
       'Delivery reminders and offers for your shop.';
+  static const _purchaseOrderChannelId = 'purchase_orders';
+  static const _purchaseOrderChannelName = 'Purchase orders';
+  static const _purchaseOrderChannelDescription =
+      'Purchase-order updates for authorized staff.';
 
   final SupabaseClient _client;
   final FlutterLocalNotificationsPlugin _localNotifications =
@@ -60,6 +66,15 @@ class RetailerPushNotificationService {
           AndroidFlutterLocalNotificationsPlugin
         >()
         ?.createNotificationChannel(channel);
+    await _createPurchaseOrderChannel();
+
+    final permissionSettings = await FirebaseMessaging.instance
+        .requestPermission(alert: true, badge: true, sound: true);
+    _allowTokenStorage =
+        permissionSettings.authorizationStatus ==
+            AuthorizationStatus.authorized ||
+        permissionSettings.authorizationStatus ==
+            AuthorizationStatus.provisional;
 
     _foregroundSubscription = FirebaseMessaging.onMessage.listen(
       (message) {
@@ -154,15 +169,6 @@ class RetailerPushNotificationService {
       return;
     }
 
-    final settings = await FirebaseMessaging.instance.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
-    _allowTokenStorage =
-        settings.authorizationStatus == AuthorizationStatus.authorized ||
-        settings.authorizationStatus == AuthorizationStatus.provisional;
-
     final token = await _getFcmToken();
     if (token == null) {
       debugPrint('Firebase Messaging did not return a retailer FCM token.');
@@ -247,6 +253,12 @@ class RetailerPushNotificationService {
 
   Future<void> _showForegroundNotification(RemoteMessage message) async {
     final campaignId = message.data['campaign_id']?.toString();
+    final preferences = await SharedPreferences.getInstance();
+    final unreadCount =
+        (preferences.getInt('retailer_unread_notification_count') ?? 0) + 1;
+    await preferences.setInt('retailer_unread_notification_count', unreadCount);
+    await AppBadgeService.update(unreadCount);
+
     await showCampaignNotification(
       campaignId: campaignId,
       notificationType: message.data['notification_type']?.toString(),
@@ -294,6 +306,7 @@ class RetailerPushNotificationService {
           AndroidFlutterLocalNotificationsPlugin
         >()
         ?.createNotificationChannel(channel);
+    await _createPurchaseOrderChannel(notifications);
 
     await notifications.show(
       id: _notificationId(campaignId, null),
@@ -308,7 +321,7 @@ class RetailerPushNotificationService {
           priority: Priority.high,
           number: unreadCount,
           icon: '@drawable/ic_notification',
-          largeIcon: const DrawableResourceAndroidBitmap('ic_launcher'),
+          largeIcon: const DrawableResourceAndroidBitmap('app_logo_splash'),
         ),
       ),
       payload: _notificationPayload(campaignId, notificationType),
@@ -322,6 +335,24 @@ class RetailerPushNotificationService {
       hash = ((hash ^ codeUnit) * 0x01000193) & 0x7fffffff;
     }
     return hash == 0 ? 1 : hash;
+  }
+
+  static Future<void> _createPurchaseOrderChannel([
+    FlutterLocalNotificationsPlugin? notifications,
+  ]) async {
+    final plugin = notifications ?? FlutterLocalNotificationsPlugin();
+    await plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            _purchaseOrderChannelId,
+            _purchaseOrderChannelName,
+            description: _purchaseOrderChannelDescription,
+            importance: Importance.high,
+          ),
+        );
   }
 
   static bool isCampaignMessage(Map<String, dynamic> data) {

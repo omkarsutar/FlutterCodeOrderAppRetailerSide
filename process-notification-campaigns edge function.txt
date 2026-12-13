@@ -140,6 +140,10 @@ async function sendPush(
       body: JSON.stringify({
         message: {
           token,
+          notification: {
+            title: campaign.title,
+            body: campaign.body,
+          },
           data: {
             notification_type: campaign.campaign_type,
             campaign_id: campaign.campaign_id,
@@ -149,6 +153,11 @@ async function sendPush(
           },
           android: {
             priority: "HIGH",
+            notification: {
+              channel_id: "retailer_announcements",
+              icon: "ic_notification",
+              color: "#143D8D",
+            },
           },
         },
       }),

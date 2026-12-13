@@ -1,6 +1,8 @@
 package com.yourorder.retailer
 
 import android.content.Intent
+import android.app.NotificationManager
+import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -13,15 +15,44 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             "com.yourorder.retailer/app_badge"
         ).setMethodCallHandler { call, result ->
-            if (call.method != "updateBadge") {
-                result.notImplemented()
-                return@setMethodCallHandler
+            when (call.method) {
+                "updateBadge" -> {
+                    val count = call.argument<Int>("count") ?: 0
+                    sendBadgeBroadcast(count)
+                    result.success(null)
+                }
+                "cancelNotification" -> {
+                    val tag = call.argument<String>("tag")
+                    if (tag.isNullOrEmpty()) {
+                        result.error(
+                            "invalid_tag",
+                            "A notification tag is required.",
+                            null
+                        )
+                        return@setMethodCallHandler
+                    }
+                    cancelNotification(tag)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
             }
-
-            val count = call.argument<Int>("count") ?: 0
-            sendBadgeBroadcast(count)
-            result.success(null)
         }
+    }
+
+    private fun cancelNotification(tag: String) {
+        val notificationManager =
+            getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val activeNotification = notificationManager.activeNotifications
+                .firstOrNull { it.tag == tag }
+            if (activeNotification != null) {
+                notificationManager.cancel(activeNotification.tag, activeNotification.id)
+                return
+            }
+        }
+
+        notificationManager.cancel(tag, 0)
     }
 
     private fun sendBadgeBroadcast(count: Int) {

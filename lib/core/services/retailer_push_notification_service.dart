@@ -273,6 +273,7 @@ class RetailerPushNotificationService {
   Future<void> dismissCampaignNotification(String campaignId) async {
     if (!_isAvailable || !_initialized) return;
     await _localNotifications.cancel(id: _notificationId(campaignId, null));
+    await AppBadgeService.cancelNotification(campaignId);
   }
 
   static Future<void> showCampaignNotification({

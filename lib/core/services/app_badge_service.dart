@@ -13,4 +13,12 @@ class AppBadgeService {
       // platforms.
     }
   }
+
+  static Future<void> cancelNotification(String tag) async {
+    try {
+      await _channel.invokeMethod<void>('cancelNotification', {'tag': tag});
+    } on MissingPluginException {
+      // Notification cancellation is Android-specific and unavailable elsewhere.
+    }
+  }
 }

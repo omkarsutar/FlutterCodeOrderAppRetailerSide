@@ -157,6 +157,7 @@ async function sendPush(
               channel_id: "retailer_announcements",
               icon: "ic_notification",
               color: "#143D8D",
+              tag: campaign.campaign_id,
             },
           },
         },

@@ -1,0 +1,4 @@
+storePassword=keystore@yourorder_retailer
+keyPassword=keystore@yourorder_retailer
+keyAlias=upload
+storeFile=yourorder-upload-key.jks

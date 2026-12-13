@@ -1,0 +1,43 @@
+YourOrder Android Adaptive Icon Assets
+======================================
+
+All supplied PNG assets are 1024 x 1024 pixels.
+
+Files
+-----
+yourorder_foreground.png  Transparent, full adaptive foreground layer.
+yourorder_background.png  Solid white adaptive background layer.
+yourorder_monochrome.png  White-on-transparent themed icon layer.
+yourorder_legacy_icon.png Opaque white-background icon for legacy launcher sizes/fallback.
+yourorder_adaptive_preview.png  Preview of foreground composited on the white background.
+
+Flutter setup
+-------------
+1. Copy the four source icon PNGs into your Flutter project, for example:
+   assets/icon/
+
+2. Ensure flutter_launcher_icons is included under dev_dependencies in pubspec.yaml.
+
+3. Add this configuration at the top level of pubspec.yaml:
+
+flutter_launcher_icons:
+  android: true
+  image_path: "assets/icon/yourorder_legacy_icon.png"
+  adaptive_icon_background: "assets/icon/yourorder_background.png"
+  adaptive_icon_foreground: "assets/icon/yourorder_foreground.png"
+  adaptive_icon_foreground_inset: 0
+  adaptive_icon_monochrome: "assets/icon/yourorder_monochrome.png"
+
+4. Run:
+   flutter pub get
+   dart run flutter_launcher_icons
+
+Important sizing note
+---------------------
+The artwork is already placed within the central Android adaptive-icon safe area.
+Keep adaptive_icon_foreground_inset: 0 so the package does not add a second inset
+that would make the symbol look smaller. The Android launcher applies its own
+shape mask to the outer area.
+
+The background is white (#FFFFFF). The monochrome image is optional but enables
+Android themed icons on supported launchers/devices.

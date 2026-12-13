@@ -60,8 +60,29 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   riverpod_lint: ^2.3.10
 
+# Generate Android launcher icons
+  flutter_launcher_icons: ^0.14.4
+  
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
+
+# Flutter Launcher Icons Configuration
+flutter_launcher_icons:
+  android: true
+
+  # Legacy Android launcher icon
+  image_path: "assets/icon/yourorder_legacy_icon.png"
+
+  # Android Adaptive Icons
+  adaptive_icon_background: "assets/icon/yourorder_background.png"
+  adaptive_icon_foreground: "assets/icon/yourorder_foreground.png"
+
+  # Prevent additional padding (transparent safe-zone padding
+  # is already included in the foreground image)
+  adaptive_icon_foreground_inset: 0
+
+  # Android 13+ themed icons
+  adaptive_icon_monochrome: "assets/icon/yourorder_monochrome.png"
 
 # The following section is specific to Flutter packages.
 flutter:
@@ -75,6 +96,10 @@ flutter:
   assets:
     - lib/features/postLogin/products/product_config.json
     - assets/images/app_logo.png
+    - assets/icon/yourorder_legacy_icon.png
+    - assets/icon/yourorder_background.png
+    - assets/icon/yourorder_foreground.png
+    - assets/icon/yourorder_monochrome.png
     - assets/images/rasoiaImageUsedOnBill.png    
     - assets/images/google_logo.png
     - assets/fonts/Roboto-Regular.ttf

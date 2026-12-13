@@ -11,6 +11,7 @@ import 'package:flutter_supabase_order_app_mobile/features/postLogin/retailer_sh
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/users/user_barrel.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'core/constants/app_colors.dart';
 import 'core/utils/platform/web_utils.dart';
 import 'core/config/supabase_config.dart';
 import 'core/globals.dart';
@@ -176,32 +177,44 @@ class _MainAppState extends ConsumerState<MainApp> {
             theme: ThemeData(
               useMaterial3: true,
               fontFamily: 'Roboto',
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: const Color(0xFF673AB7), // Deep Purple
-                brightness: Brightness.light,
-              ),
+              colorScheme:
+                  ColorScheme.fromSeed(
+                    seedColor: AppColors.primary,
+                    brightness: Brightness.light,
+                  ).copyWith(
+                    primary: AppColors.primary,
+                    onPrimary: AppColors.onPrimary,
+                    primaryContainer: AppColors.primaryContainer,
+                    secondary: AppColors.secondary,
+                    onSecondary: AppColors.onSecondary,
+                    tertiary: AppColors.tertiary,
+                    onTertiary: AppColors.onTertiary,
+                    surface: AppColors.surface,
+                    surfaceContainer: AppColors.surfaceContainer,
+                  ),
               cardTheme: CardThemeData(
                 elevation: 2,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                color: const Color(0xFFF3E5F5), // Soft Lilac background
+                color: AppColors.surfaceContainer,
               ),
               inputDecorationTheme: InputDecorationTheme(
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
                 filled: true,
-                fillColor: const Color(0xFFF3E5F5), // Subtle lilac fill
+                fillColor: AppColors.surfaceContainer,
               ),
               appBarTheme: const AppBarTheme(
                 centerTitle: false,
                 elevation: 0,
-                backgroundColor: Color(0xFF673AB7), // Deep Purple AppBar
-                foregroundColor: Colors.white, // White text/icons
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.onPrimary,
               ),
               floatingActionButtonTheme: FloatingActionButtonThemeData(
-                backgroundColor: const Color(0xFFFFC107), // Amber FAB
+                backgroundColor: AppColors.secondary,
+                foregroundColor: AppColors.onSecondary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),

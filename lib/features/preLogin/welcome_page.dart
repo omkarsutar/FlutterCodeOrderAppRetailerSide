@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/constants/app_colors.dart';
+
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
 
@@ -25,7 +27,7 @@ class WelcomePage extends StatelessWidget {
                 colors: [
                   theme.colorScheme.primary,
                   theme.colorScheme.primary.withValues(alpha: 0.8),
-                  const Color(0xFF311B92), // Deeper purple
+                  AppColors.primaryDark,
                 ],
               ),
             ),
@@ -67,17 +69,16 @@ class WelcomePage extends StatelessWidget {
                     child: const Icon(
                       Icons.shopping_basket_rounded,
                       size: 80,
-                      color: Color(0xFFFFC107), // Amber Icon
+                      color: AppColors.secondary,
                     ),
                   ),
 
                   const SizedBox(height: 40),
 
-
                   // App Title
                   ShaderMask(
                     shaderCallback: (bounds) => const LinearGradient(
-                      colors: [Colors.white, Color(0xFFFFD54F)],
+                      colors: [Colors.white, AppColors.secondary],
                     ).createShader(bounds),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
@@ -124,8 +125,8 @@ class WelcomePage extends StatelessWidget {
                       ElevatedButton(
                         onPressed: () => context.goNamed('login'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFFC107), // Amber
-                          foregroundColor: Colors.black87,
+                          backgroundColor: AppColors.secondary,
+                          foregroundColor: AppColors.onSecondary,
                           padding: const EdgeInsets.symmetric(vertical: 18),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),

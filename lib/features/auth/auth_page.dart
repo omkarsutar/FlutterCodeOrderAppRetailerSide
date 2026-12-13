@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/providers/auth_providers.dart';
 import '../../core/services/error_handler.dart';
 import 'package:go_router/go_router.dart';
@@ -81,7 +82,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
             colors: [
               theme.colorScheme.primary,
               theme.colorScheme.primary.withValues(alpha: 0.9),
-              const Color(0xFF311B92),
+              AppColors.primaryDark,
             ],
           ),
         ),
@@ -99,7 +100,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   errorBuilder: (context, error, stackTrace) => const Icon(
                     Icons.vpn_key_rounded,
                     size: 64,
-                    color: Color(0xFFFFC107),
+                    color: AppColors.secondary,
                   ),
                 ),
                 const SizedBox(height: 16),

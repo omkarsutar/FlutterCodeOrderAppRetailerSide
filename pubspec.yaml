@@ -96,6 +96,7 @@ flutter:
   assets:
     - lib/features/postLogin/products/product_config.json
     - assets/images/app_logo.png
+    - assets/images/yourorder_google_play_featured_graphic_1024x500.png
     - assets/icon/yourorder_legacy_icon.png
     - assets/icon/yourorder_background.png
     - assets/icon/yourorder_foreground.png

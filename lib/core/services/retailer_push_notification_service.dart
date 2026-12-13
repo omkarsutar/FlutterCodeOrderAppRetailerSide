@@ -41,7 +41,9 @@ class RetailerPushNotificationService {
     _onCampaignTap = onCampaignTap;
     await _localNotifications.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings(
+          '@drawable/ic_launcher_monochrome',
+        ),
       ),
       onDidReceiveNotificationResponse: (response) {
         final payload = _notificationPayloadValues(response.payload);
@@ -280,7 +282,9 @@ class RetailerPushNotificationService {
     final notifications = FlutterLocalNotificationsPlugin();
     await notifications.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings(
+          '@drawable/ic_launcher_monochrome',
+        ),
       ),
     );
     const channel = AndroidNotificationChannel(
@@ -307,6 +311,7 @@ class RetailerPushNotificationService {
           importance: Importance.high,
           priority: Priority.high,
           number: unreadCount,
+          icon: '@drawable/ic_launcher_monochrome',
         ),
       ),
       payload: _notificationPayload(campaignId, notificationType),

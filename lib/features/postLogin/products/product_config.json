@@ -26,6 +26,7 @@
         },
         "searchFields": [
             "product_name",
+            "product_name_hindi",
             "product_type",
             "packaging_type"
         ]

@@ -110,6 +110,13 @@ class _ProductListPageRiverpodState<T>
           ),
         );
 
+    _focusNode.addListener(() {
+      if (_focusNode.hasFocus && _searchController.text.isNotEmpty) {
+        _searchController.clear();
+        ref.read(productListControllerProvider.notifier).clearSearch();
+      }
+    });
+
     // Set sorting configuration once when widget is created
     if (widget.initialSorting != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -351,6 +358,12 @@ class _ProductListPageRiverpodState<T>
                       controller: _searchController,
                       focusNode: _focusNode,
                       onChanged: _onSearchChanged,
+                      onTap: () {
+                        _searchController.clear();
+                        ref
+                            .read(productListControllerProvider.notifier)
+                            .clearSearch();
+                      },
                       decoration: InputDecoration(
                         hintText:
                             '${l10n['search_hint'] ?? 'Search products'}...',

@@ -2,6 +2,19 @@ when the app is getting fcm notification from server on one mobile it is not sho
 
 
 
+INSERT INTO public.app_config (config_key, config_value_text, description)
+VALUES (
+  'retailer_min_supported_build_number',
+  '2',
+  'Minimum required retailer app build number'
+)
+ON CONFLICT (config_key) DO UPDATE
+SET config_value_text = EXCLUDED.config_value_text,
+    updated_at = now();
+
+
+
+
 
 ALTER TABLE public.shops
 ADD COLUMN IF NOT EXISTS min_order_value integer NOT NULL DEFAULT 0;

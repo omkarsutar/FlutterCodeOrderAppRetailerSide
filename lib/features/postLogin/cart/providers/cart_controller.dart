@@ -64,6 +64,20 @@ class CartController {
       if (isGuestOrRetailer) {
         // Re-check acknowledgement just before showing
         if (!ref.read(cartProvider).isPromptAcknowledged) {
+          final viewData = ref.read(cartViewLogicProvider);
+          final userId = ref.read(supabaseClientProvider).auth.currentUser?.id;
+          if (userId != null &&
+              !await _checkMinimumOrderValue(
+                context,
+                viewData,
+                userId,
+                roleName,
+              )) {
+            ref.read(cartProvider.notifier).markPromptAsAcknowledged();
+            return;
+          }
+          if (!context.mounted) return;
+
           final l10n = ref.read(l10nProvider);
           final confirm = await _showConfirmDialog(
             context: context,
@@ -76,7 +90,6 @@ class CartController {
           );
 
           if (confirm == true && context.mounted) {
-            final viewData = ref.read(cartViewLogicProvider);
             await placeOrder(context, viewData, isPending: true);
           }
 
@@ -130,6 +143,12 @@ class CartController {
       return;
     }
 
+    final userId = session.user.id;
+    if (!await _checkMinimumOrderValue(context, viewData, userId, roleName) ||
+        !context.mounted) {
+      return;
+    }
+
     final confirm = await _showConfirmDialog(
       context: context,
       title: 'Place Order?',
@@ -149,16 +168,20 @@ class CartController {
     bool isPending = false,
   }) async {
     final l10n = ref.read(l10nProvider);
-    // Show loading dialog
+    final userId = ref.read(supabaseClientProvider).auth.currentUser!.id;
+    final roleName = ref.read(roleNameProvider);
+
+    if (!await _checkMinimumOrderValue(context, viewData, userId, roleName) ||
+        !context.mounted) {
+      return;
+    }
+
     showLoadingDialog(
       context: context,
       message: l10n['please_wait'] ?? 'Placing order...',
     );
 
     try {
-      final userId = ref.read(supabaseClientProvider).auth.currentUser!.id;
-      final roleName = ref.read(roleNameProvider);
-
       await _orderService.placeOrder(
         viewData: viewData,
         userId: userId,
@@ -189,6 +212,59 @@ class CartController {
         );
       }
     }
+  }
+
+  Future<bool> _checkMinimumOrderValue(
+    BuildContext context,
+    ProcessedCartData viewData,
+    String userId,
+    String? roleName,
+  ) async {
+    if (roleName?.toLowerCase() != 'retailer') return true;
+
+    int minimumOrderValue;
+    try {
+      minimumOrderValue = await _orderService.getRetailerMinimumOrderValue(
+        userId,
+      );
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Could not load retailer minimum order value; allowing order: '
+        '$error\n$stackTrace',
+      );
+      return true;
+    }
+
+    final orderTotal = viewData.items.fold<double>(
+      0,
+      (total, processedItem) => total + (processedItem.item.itemPrice ?? 0),
+    );
+    if (minimumOrderValue <= 0 || orderTotal >= minimumOrderValue) return true;
+    if (!context.mounted) return false;
+
+    final l10n = ref.read(l10nProvider);
+    final message =
+        (l10n['minimum_order_value_msg'] ??
+                'Order value must be at least ₹{minimum} (Minimum order value: '
+                    '₹{minimum}). Your cart total is ₹{current} (Current total: '
+                    '₹{current}). Please add more items.')
+            .replaceAll('{minimum}', minimumOrderValue.toString())
+            .replaceAll('{current}', orderTotal.toStringAsFixed(2));
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n['minimum_order_value_title'] ?? 'Minimum order value'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n['continue_editing'] ?? 'Continue editing'),
+          ),
+        ],
+      ),
+    );
+    return false;
   }
 
   Future<void> _openGuestActivationWhatsApp(BuildContext context) async {

@@ -19,6 +19,20 @@ class CartOrderService {
     required this.poItemService,
   });
 
+  Future<int> getRetailerMinimumOrderValue(String userId) async {
+    final link = await client
+        .from('retailer_shop_link')
+        .select('shops!inner(min_order_value)')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+    final shop = link?['shops'];
+    if (shop is! Map<String, dynamic>) return 0;
+
+    final minimumOrderValue = shop['min_order_value'];
+    return minimumOrderValue is num ? minimumOrderValue.toInt() : 0;
+  }
+
   Future<void> placeOrder({
     required ProcessedCartData viewData,
     required String userId,

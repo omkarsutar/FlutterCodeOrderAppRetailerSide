@@ -60,6 +60,7 @@ class ProductsRoutesJson {
           timestampField: _config.table.timestampField,
           searchFields: _config.listPage?.searchFields,
           isSelectionMode: isSelectionMode,
+          initialSelectedType: state.uri.queryParameters['category'],
           initialSorting: _config.listPage?.sorting,
           customItemBuilder: (context, entity, adapter, onTap) {
             return ProductListTile(

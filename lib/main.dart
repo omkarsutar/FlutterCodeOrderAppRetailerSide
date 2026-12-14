@@ -94,26 +94,62 @@ class _MainAppState extends ConsumerState<MainApp> {
       );
       try {
         await pushNotificationService.initialize(
-          onCampaignTap: (notificationType, campaignId) {
-            if (campaignId != null) {
-              unawaited(markRetailerCampaignNotificationRead(ref, campaignId));
-            }
-            final router = ref.read(routerProvider);
-            final hasSession =
-                Supabase.instance.client.auth.currentSession != null;
-            final isRbacInitialized = ref
-                .read(rbacServiceProvider)
-                .isInitialized;
-            if (hasSession && !isRbacInitialized) {
-              router.go(AppRoute.loading);
-              return;
-            }
-            router.goNamed(
-              notificationType == 'delivery_reminder'
-                  ? ProductsRoutesJson.listRouteName
-                  : AppRoute.notificationsName,
-            );
-          },
+          onCampaignTap:
+              (
+                notificationType,
+                campaignId,
+                destinationType,
+                destinationValue,
+              ) {
+                if (campaignId != null) {
+                  unawaited(
+                    markRetailerCampaignNotificationRead(ref, campaignId),
+                  );
+                }
+                final router = ref.read(routerProvider);
+                final hasSession =
+                    Supabase.instance.client.auth.currentSession != null;
+                final isRbacInitialized = ref
+                    .read(rbacServiceProvider)
+                    .isInitialized;
+                if (hasSession && !isRbacInitialized) {
+                  router.go(AppRoute.loading);
+                  return;
+                }
+                switch (destinationType) {
+                  case 'products':
+                    router.goNamed(ProductsRoutesJson.listRouteName);
+                  case 'category':
+                    if (destinationValue == null || destinationValue.isEmpty) {
+                      router.goNamed(ProductsRoutesJson.listRouteName);
+                    } else {
+                      router.goNamed(
+                        ProductsRoutesJson.listRouteName,
+                        queryParameters: {'category': destinationValue},
+                      );
+                    }
+                  case 'product':
+                    if (destinationValue == null || destinationValue.isEmpty) {
+                      router.goNamed(ProductsRoutesJson.listRouteName);
+                    } else {
+                      router.go(
+                        ProductsRoutesJson.viewProductRoute(destinationValue),
+                      );
+                    }
+                  case 'notification_history':
+                    router.goNamed(AppRoute.notificationsName);
+                  case 'default':
+                  case null:
+                  case '':
+                    router.goNamed(
+                      notificationType == 'delivery_reminder'
+                          ? ProductsRoutesJson.listRouteName
+                          : AppRoute.notificationsName,
+                    );
+                  default:
+                    router.goNamed(ProductsRoutesJson.listRouteName);
+                }
+              },
         );
       } catch (error, stackTrace) {
         debugPrint(

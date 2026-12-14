@@ -24,6 +24,7 @@ class ProductListPageRiverpod<T> extends ConsumerStatefulWidget {
   final String newRouteName;
   final String rbacModule;
   final bool isSelectionMode;
+  final String? initialSelectedType;
   final SortingConfig? initialSorting;
   // Riverpod providers
   final Refreshable<AsyncValue<List<T>>> streamProvider;
@@ -58,6 +59,7 @@ class ProductListPageRiverpod<T> extends ConsumerStatefulWidget {
     required this.newRouteName,
     required this.rbacModule,
     this.isSelectionMode = false,
+    this.initialSelectedType,
     this.customItemBuilder,
     this.initialSorting,
   });
@@ -149,6 +151,21 @@ class _ProductListPageRiverpodState<T>
             }
           }
         });
+      });
+    }
+
+    if (widget.initialSelectedType != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final availableTypes = ref
+            .read(productFilterTypesProvider)
+            .map((filter) => filter.values.first)
+            .toSet();
+        if (availableTypes.contains(widget.initialSelectedType)) {
+          ref
+              .read(productListControllerProvider.notifier)
+              .setSelectedType(widget.initialSelectedType);
+        }
       });
     }
   }

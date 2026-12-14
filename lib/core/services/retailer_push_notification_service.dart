@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -27,7 +28,13 @@ class RetailerPushNotificationService {
   StreamSubscription<RemoteMessage>? _foregroundSubscription;
   StreamSubscription<RemoteMessage>? _openedSubscription;
   StreamSubscription<String>? _tokenRefreshSubscription;
-  void Function(String? notificationType, String? campaignId)? _onCampaignTap;
+  void Function(
+    String? notificationType,
+    String? campaignId,
+    String? destinationType,
+    String? destinationValue,
+  )?
+  _onCampaignTap;
   String? _activeUserId;
   String? _registeredToken;
   bool _allowTokenStorage = false;
@@ -38,7 +45,12 @@ class RetailerPushNotificationService {
   bool get _isAvailable => _isAndroid && Firebase.apps.isNotEmpty;
 
   Future<void> initialize({
-    required void Function(String? notificationType, String? campaignId)
+    required void Function(
+      String? notificationType,
+      String? campaignId,
+      String? destinationType,
+      String? destinationValue,
+    )
     onCampaignTap,
   }) async {
     if (!_isAvailable || _initialized) return;
@@ -50,7 +62,7 @@ class RetailerPushNotificationService {
       ),
       onDidReceiveNotificationResponse: (response) {
         final payload = _notificationPayloadValues(response.payload);
-        _openCampaign(payload.$1, payload.$2);
+        _openCampaign(payload.$1, payload.$2, payload.$3, payload.$4);
       },
     );
 
@@ -97,6 +109,8 @@ class RetailerPushNotificationService {
           _openCampaign(
             message.data['notification_type']?.toString(),
             message.data['campaign_id']?.toString(),
+            message.data['destination_type']?.toString(),
+            message.data['destination_value']?.toString(),
           );
         }
       },
@@ -127,7 +141,7 @@ class RetailerPushNotificationService {
       final payload = _notificationPayloadValues(
         localLaunchDetails?.notificationResponse?.payload,
       );
-      _openCampaign(payload.$1, payload.$2);
+      _openCampaign(payload.$1, payload.$2, payload.$3, payload.$4);
       return;
     }
 
@@ -136,6 +150,8 @@ class RetailerPushNotificationService {
       _openCampaign(
         initialMessage.data['notification_type']?.toString(),
         initialMessage.data['campaign_id']?.toString(),
+        initialMessage.data['destination_type']?.toString(),
+        initialMessage.data['destination_value']?.toString(),
       );
     }
   }
@@ -267,6 +283,8 @@ class RetailerPushNotificationService {
           message.data['body']?.toString() ??
           'There is a new update for your shop.',
       unreadCount: unreadCount,
+      destinationType: message.data['destination_type']?.toString(),
+      destinationValue: message.data['destination_value']?.toString(),
     );
   }
 
@@ -282,6 +300,8 @@ class RetailerPushNotificationService {
     required String title,
     required String body,
     int unreadCount = 0,
+    String? destinationType,
+    String? destinationValue,
   }) async {
     final notifications = FlutterLocalNotificationsPlugin();
     await notifications.initialize(
@@ -318,7 +338,12 @@ class RetailerPushNotificationService {
           largeIcon: const DrawableResourceAndroidBitmap('app_logo_splash'),
         ),
       ),
-      payload: _notificationPayload(campaignId, notificationType),
+      payload: _notificationPayload(
+        campaignId,
+        notificationType,
+        destinationType,
+        destinationValue,
+      ),
     );
   }
 
@@ -356,11 +381,21 @@ class RetailerPushNotificationService {
 
   bool _isCampaignMessage(Map<String, dynamic> data) => isCampaignMessage(data);
 
-  void _openCampaign(String? notificationType, String? campaignId) {
+  void _openCampaign(
+    String? notificationType,
+    String? campaignId, [
+    String? destinationType,
+    String? destinationValue,
+  ]) {
     if (campaignId != null) {
       unawaited(_markCampaignRead(campaignId));
     }
-    _onCampaignTap?.call(notificationType, campaignId);
+    _onCampaignTap?.call(
+      notificationType,
+      campaignId,
+      destinationType,
+      destinationValue,
+    );
   }
 
   Future<void> _markCampaignRead(String campaignId) async {
@@ -383,17 +418,41 @@ class RetailerPushNotificationService {
   static String _notificationPayload(
     String? campaignId,
     String? notificationType,
-  ) => '${notificationType ?? ''}|${campaignId ?? ''}';
+    String? destinationType,
+    String? destinationValue,
+  ) => jsonEncode({
+    'notification_type': notificationType,
+    'campaign_id': campaignId,
+    'destination_type': destinationType,
+    'destination_value': destinationValue,
+  });
 
-  static (String?, String?) _notificationPayloadValues(String? payload) {
-    final values = payload?.split('|');
-    final notificationType = values == null || values.isEmpty
-        ? null
-        : values.first;
-    final campaignId = values == null || values.length < 2 ? null : values[1];
+  static (String?, String?, String?, String?) _notificationPayloadValues(
+    String? payload,
+  ) {
+    if (payload == null || payload.isEmpty) return (null, null, null, null);
+    try {
+      final decoded = jsonDecode(payload);
+      if (decoded is Map<String, dynamic>) {
+        return (
+          decoded['notification_type']?.toString(),
+          decoded['campaign_id']?.toString(),
+          decoded['destination_type']?.toString(),
+          decoded['destination_value']?.toString(),
+        );
+      }
+    } on FormatException {
+      // Support payloads created by the previous app version.
+    }
+
+    final values = payload.split('|');
+    final notificationType = values.isEmpty ? null : values.first;
+    final campaignId = values.length < 2 ? null : values[1];
     return (
       notificationType?.isNotEmpty == true ? notificationType : null,
       campaignId?.isNotEmpty == true ? campaignId : null,
+      null,
+      null,
     );
   }
 }

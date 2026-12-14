@@ -254,7 +254,11 @@ class CartController {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(l10n['minimum_order_value_title'] ?? 'Minimum order value'),
+        title: Text(
+          (l10n['minimum_order_value_title'] ??
+                  'Minimum order value is ₹{minimum}')
+              .replaceAll('{minimum}', minimumOrderValue.toString()),
+        ),
         content: Text(message),
         actions: [
           TextButton(

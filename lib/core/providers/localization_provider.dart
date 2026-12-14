@@ -81,7 +81,7 @@ const _translations = {
     'save_failed': 'Failed to save.',
     'delete_failed': 'Failed to delete.',
     'please_wait': 'Please wait...',
-    'minimum_order_value_title': 'Minimum order value',
+    'minimum_order_value_title': 'Minimum order value is ₹{minimum}',
     'minimum_order_value_msg':
         'Order value must be at least ₹{minimum}. Your cart total is ₹{current}. Please add more items.',
     'continue_editing': 'Continue editing',
@@ -136,9 +136,10 @@ const _translations = {
     'save_failed': 'सेव्ह होऊ शकले नाही.',
     'delete_failed': 'डिलीट होऊ शकले नाही.',
     'please_wait': 'कृपया थांबा..',
-    'minimum_order_value_title': 'किमान ऑर्डर मूल्य (Minimum order value)',
+    'minimum_order_value_title':
+        'किमान ऑर्डर मूल्य (Minimum order value is ₹{minimum})',
     'minimum_order_value_msg':
-        'ऑर्डरची रक्कम किमान ₹{minimum} असावी (Order value must be at least ₹{minimum}). तुमच्या कार्टची रक्कम ₹{current} आहे (Your cart total is ₹{current}). कृपया आणखी items जोडा (Please add more items).',
+        'ऑर्डरची रक्कम किमान ₹{minimum} असावी. तुमच्या कार्टची रक्कम ₹{current} आहे. कृपया आणखी सामान जोडा.',
     'continue_editing': 'कार्टमध्ये बदल करा (Continue editing)',
   },
   AppLanguage.hindi: {
@@ -191,9 +192,10 @@ const _translations = {
     'save_failed': 'सेव नहीं हो पाया।',
     'delete_failed': 'डिलीट नहीं हो पाया।',
     'please_wait': 'कृपया प्रतीक्षा करें...',
-    'minimum_order_value_title': 'न्यूनतम ऑर्डर राशि (Minimum order value)',
+    'minimum_order_value_title':
+        'न्यूनतम ऑर्डर राशि (Minimum order value is ₹{minimum})',
     'minimum_order_value_msg':
-        'ऑर्डर की राशि कम से कम ₹{minimum} होनी चाहिए (Order value must be at least ₹{minimum}). आपके कार्ट की राशि ₹{current} है (Your cart total is ₹{current}). कृपया और items जोड़ें (Please add more items).',
+        'ऑर्डर की राशि कम से कम ₹{minimum} होनी चाहिए। आपके कार्ट की कुल राशि ₹{current} है। कृपया और सामान जोड़ें।',
     'continue_editing': 'कार्ट में बदलाव करें (Continue editing)',
   },
 };

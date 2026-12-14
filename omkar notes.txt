@@ -1,70 +1,128 @@
-when the app is getting fcm notification from server on one mobile it is not showing app icon in app tray beside app name "YourOrder" and in one mobile it is not showing app icon in the topmost bar of mobile where battery percentage or provider range is showing
+I found something important that may explain your exact error. **I think we should investigate your Flutter authentication code before generating another AAB.**
 
+Your error:
 
-
-INSERT INTO public.app_config (config_key, config_value_text, description)
-VALUES (
-  'retailer_min_supported_build_number',
-  '2',
-  'Minimum required retailer app build number'
+```
+GoogleSignInException(
+  code: GoogleSignInExceptionCode.canceled,
+  [16] Account reauth failed.,
+  null
 )
-ON CONFLICT (config_key) DO UPDATE
-SET config_value_text = EXCLUDED.config_value_text,
-    updated_at = now();
+```
+
+has an almost identical documented case involving:
+
+- Flutter `google_sign_in: ^7.2.0`
+- Supabase authentication
+- Android Credential Manager
+- The exact error `[16] Account reauth failed`
+
+The developer who investigated that case eventually found the root cause in their own sign-out implementation. They were signing out of Supabase but not signing out of Google. Adding `GoogleSignIn.instance.signOut()` fixed subsequent Google authentication attempts.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://github.com\&sz=32)
+
+GitHub+2
 
 
 
+This is now the first thing I want to check in YourOrder.
+
+## **1. Check your sign-out implementation**
+
+Because your app uses both `supabase_flutter` and `google_sign_in`, you have two authentication sessions to manage:
+
+1. Supabase session.
+2. Native Google Sign-In session.
+
+Signing out of Supabase does not automatically clear the Google Sign-In session.
+
+Your sign-out method should include both:
+
+```
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+Future<void> signOut() async {
+  try {
+    await Supabase.instance.client.auth.signOut();
+  } finally {
+    await GoogleSignIn.instance.signOut();
+  }
+}
+```
+
+This is the important change. The Google Sign-In package provides its own `signOut()` method independently of Supabase.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://pub.dev\&sz=32)
+
+Dart API+1
 
 
-ALTER TABLE public.shops
-ADD COLUMN IF NOT EXISTS min_order_value integer NOT NULL DEFAULT 0;
 
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-    FROM pg_constraint
-    WHERE conname = 'shops_min_order_value_nonnegative'
-      AND conrelid = 'public.shops'::regclass
-  ) THEN
-    ALTER TABLE public.shops
-      ADD CONSTRAINT shops_min_order_value_nonnegative
-      CHECK (min_order_value >= 0);
-  END IF;
-END;
-$$;
+## **2. Test whether a stale Google session is causing the error**
 
-CREATE OR REPLACE FUNCTION public.guard_shop_min_order_value()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-BEGIN
-  IF COALESCE(auth.role(), '') = 'service_role'
-     OR session_user = 'postgres' THEN
-    RETURN NEW;
-  END IF;
+For a one-time diagnostic test, you can clear the native Google Sign-In session before attempting authentication:
 
-  IF (
-    (TG_OP = 'INSERT' AND NEW.min_order_value <> 0)
-    OR (
-      TG_OP = 'UPDATE'
-      AND NEW.min_order_value IS DISTINCT FROM OLD.min_order_value
-    )
-  ) AND NOT public.is_active_app_admin_manager() THEN
-    RAISE EXCEPTION
-      'Only active admins and managers can change the minimum order value'
-      USING ERRCODE = '42501';
-  END IF;
+```
+// GoogleSignIn.instance must already be initialized.
+await GoogleSignIn.instance.signOut();
 
-  RETURN NEW;
-END;
-$$;
+// Now attempt Google authentication.
+final googleUser =
+    await GoogleSignIn.instance.authenticate();
+```
 
-DROP TRIGGER IF EXISTS shops_guard_min_order_value ON public.shops;
+Do not permanently put this before every sign-in attempt. This is just to test whether clearing the existing Google session resolves your current problem.
 
-CREATE TRIGGER shops_guard_min_order_value
-BEFORE INSERT OR UPDATE OF min_order_value ON public.shops
-FOR EACH ROW
-EXECUTE FUNCTION public.guard_shop_min_order_value();
+## **3. If it still fails, check these configurations**
+
+The Flutter plugin documentation specifically identifies three common causes of this exact class of error:
+
+| Configuration        | What to verify                                    |
+| -------------------- | ------------------------------------------------- |
+| `serverClientId`     | Correct Web OAuth Client ID                       |
+| SHA fingerprints     | All required signing certificates registered      |
+| Android package name | Exact match with Google Cloud OAuth configuration |
+
+It also explains that some configuration errors are misleadingly returned as `canceled`.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://flutter.googlesource.com\&sz=32)
+
+flutter.googlesource.com+1
+
+
+
+Your package name, based on your earlier Play Console screenshot, is:
+
+```
+com.yourorder.retailer
+```
+
+Make sure the Android OAuth client uses exactly this package name.
+
+## **4. I need to inspect two parts of your actual code**
+
+Rather than making you publish a third or fourth version unnecessarily, let's inspect your implementation.
+
+Please paste these two methods from your Flutter project:
+
+**A. Google Sign-In method**
+
+The method that executes when the user taps the Google sign-in button.
+
+**B. Sign-out method**
+
+The method that executes when the retailer logs out of YourOrder.
+
+You may find them in files named:
+
+```
+lib/services/auth_service.dart
+lib/services/supabase_auth_service.dart
+```
+
+Your filenames may differ.
+
+Also, please tell me whether the phone showing this error runs Android 16, Android 15, or another version.
+
+**I want to verify the actual authentication flow first.** Your signing fingerprints have already been updated, so let's avoid repeating that work unless the code inspection identifies another configuration problem.

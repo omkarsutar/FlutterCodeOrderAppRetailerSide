@@ -162,19 +162,33 @@ class _ProductListPageRiverpodState<T>
     }
 
     if (widget.initialSelectedType != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final availableTypes = ref
-            .read(productFilterTypesProvider)
-            .map((filter) => filter.values.first)
-            .toSet();
-        if (availableTypes.contains(widget.initialSelectedType)) {
-          ref
-              .read(productListControllerProvider.notifier)
-              .setSelectedType(widget.initialSelectedType);
-        }
-      });
+      _applyInitialSelectedType(widget.initialSelectedType);
     }
+  }
+
+  @override
+  void didUpdateWidget(covariant ProductListPageRiverpod<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialSelectedType != widget.initialSelectedType) {
+      _applyInitialSelectedType(widget.initialSelectedType);
+    }
+  }
+
+  void _applyInitialSelectedType(String? selectedType) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      final availableTypes = ref
+          .read(productFilterTypesProvider)
+          .map((filter) => filter.values.first)
+          .toSet();
+      final controller = ref.read(productListControllerProvider.notifier);
+      _searchController.clear();
+      controller.clearSearch();
+      if (selectedType != null && availableTypes.contains(selectedType)) {
+        controller.setSelectedType(selectedType);
+      }
+    });
   }
 
   @override
@@ -359,6 +373,10 @@ class _ProductListPageRiverpodState<T>
                       focusNode: _focusNode,
                       onChanged: _onSearchChanged,
                       onTap: () {
+                        if (_searchController.text.isEmpty &&
+                            listState.searchQuery.isEmpty) {
+                          return;
+                        }
                         _searchController.clear();
                         ref
                             .read(productListControllerProvider.notifier)

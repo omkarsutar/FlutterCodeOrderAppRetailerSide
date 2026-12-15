@@ -22,6 +22,9 @@ class ProductServiceImpl extends SupabaseEntityService<ModelProduct> {
   @override
   String get tableName => ModelProductFields.table;
 
+  String get detailTableName =>
+      ModelProductFields.tableViewWithForeignKeyLabels;
+
   @override
   String get idColumn => ModelProductFields.productId;
   @override
@@ -94,6 +97,16 @@ class ProductServiceImpl extends SupabaseEntityService<ModelProduct> {
         .select()
         .order(sortField ?? createdAt, ascending: sortAscending);
     return (response as List).map((e) => mapper.fromMap(e)).toList();
+  }
+
+  @override
+  Future<ModelProduct?> fetchById(String id) async {
+    final response = await client
+        .from(detailTableName)
+        .select()
+        .eq(idColumn, id)
+        .maybeSingle();
+    return response == null ? null : mapper.fromMap(response);
   }
 
   // --- Override only the custom createImpl ---

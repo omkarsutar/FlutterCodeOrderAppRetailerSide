@@ -8,11 +8,53 @@ import '../products/product_routes_json.dart';
 import 'retailer_notification.dart';
 import 'retailer_notification_providers.dart';
 
-class RetailerNotificationsPage extends ConsumerWidget {
+class RetailerNotificationsPage extends ConsumerStatefulWidget {
   const RetailerNotificationsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RetailerNotificationsPage> createState() =>
+      _RetailerNotificationsPageState();
+}
+
+class _RetailerNotificationsPageState
+    extends ConsumerState<RetailerNotificationsPage> {
+  bool _showUnreadOnly = false;
+
+  String _dayGroupLabel(DateTime? timestamp) {
+    if (timestamp == null) return 'Earlier';
+
+    final localTimestamp = timestamp.toLocal();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final date = DateTime(
+      localTimestamp.year,
+      localTimestamp.month,
+      localTimestamp.day,
+    );
+
+    if (date == today) return 'Today';
+    if (date == yesterday) return 'Yesterday';
+    return DateFormat('d MMM yyyy').format(localTimestamp);
+  }
+
+  List<_NotificationGroup> _groupNotificationsByDay(
+    List<RetailerNotification> notifications,
+  ) {
+    final groups = <String, List<RetailerNotification>>{};
+    for (final notification in notifications) {
+      final label = _dayGroupLabel(notification.deliveredAt);
+      groups.putIfAbsent(label, () => []).add(notification);
+    }
+    return groups.entries
+        .map(
+          (entry) => _NotificationGroup(label: entry.key, items: entry.value),
+        )
+        .toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final notificationsAsync = ref.watch(retailerNotificationsProvider);
 
     return Scaffold(
@@ -43,20 +85,125 @@ class RetailerNotificationsPage extends ConsumerWidget {
             );
           }
 
-          return RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(retailerNotificationsProvider);
-              await ref.read(retailerNotificationsProvider.future);
-            },
-            child: ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              itemCount: notifications.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                final notification = notifications[index];
-                return _NotificationTile(notification: notification);
-              },
-            ),
+          final unreadCount = notifications
+              .where((item) => item.isUnread)
+              .length;
+          final visibleNotifications = _showUnreadOnly
+              ? notifications.where((item) => item.isUnread).toList()
+              : notifications;
+          final groups = _groupNotificationsByDay(visibleNotifications);
+
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                child: Row(
+                  children: [
+                    ChoiceChip(
+                      label: Text('All (${notifications.length})'),
+                      selected: !_showUnreadOnly,
+                      onSelected: (_) =>
+                          setState(() => _showUnreadOnly = false),
+                    ),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text('Unread ($unreadCount)'),
+                      selected: _showUnreadOnly,
+                      onSelected: (_) => setState(() => _showUnreadOnly = true),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    ref.invalidate(retailerNotificationsProvider);
+                    await ref.read(retailerNotificationsProvider.future);
+                  },
+                  child: visibleNotifications.isEmpty
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: const [
+                            SizedBox(height: 140),
+                            Icon(Icons.mark_email_read_outlined, size: 56),
+                            SizedBox(height: 12),
+                            Center(child: Text('No unread notifications')),
+                          ],
+                        )
+                      : ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          itemCount: groups.length,
+                          itemBuilder: (context, groupIndex) {
+                            final group = groups[groupIndex];
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest
+                                      .withValues(alpha: 0.6),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        group.label,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelLarge
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.onSurfaceVariant,
+                                            ),
+                                      ),
+                                      Text(
+                                        '${group.items.length}',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelMedium
+                                            ?.copyWith(
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                ...List.generate(group.items.length, (
+                                  itemIndex,
+                                ) {
+                                  final notification = group.items[itemIndex];
+                                  return Column(
+                                    children: [
+                                      _NotificationTile(
+                                        notification: notification,
+                                        showTimeOnly: group.label != 'Earlier',
+                                      ),
+                                      if (itemIndex < group.items.length - 1)
+                                        const Divider(height: 1),
+                                    ],
+                                  );
+                                }),
+                              ],
+                            );
+                          },
+                        ),
+                ),
+              ),
+            ],
           );
         },
       ),
@@ -65,9 +212,13 @@ class RetailerNotificationsPage extends ConsumerWidget {
 }
 
 class _NotificationTile extends ConsumerWidget {
-  const _NotificationTile({required this.notification});
+  const _NotificationTile({
+    required this.notification,
+    required this.showTimeOnly,
+  });
 
   final RetailerNotification notification;
+  final bool showTimeOnly;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -95,7 +246,9 @@ class _NotificationTile extends ConsumerWidget {
           Text(
             timestamp == null
                 ? ''
-                : DateFormat('d MMM yyyy, h:mm a').format(timestamp),
+                : DateFormat(
+                    showTimeOnly ? 'h:mm a' : 'd MMM yyyy, h:mm a',
+                  ).format(timestamp),
             style: theme.textTheme.bodySmall,
           ),
         ],
@@ -125,6 +278,13 @@ class _NotificationTile extends ConsumerWidget {
       },
     );
   }
+}
+
+class _NotificationGroup {
+  final String label;
+  final List<RetailerNotification> items;
+
+  const _NotificationGroup({required this.label, required this.items});
 }
 
 class _ErrorView extends StatelessWidget {

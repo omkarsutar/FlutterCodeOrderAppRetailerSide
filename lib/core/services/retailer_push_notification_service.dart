@@ -163,13 +163,22 @@ class RetailerPushNotificationService {
     if (!_isAvailable || !_initialized) return;
 
     _activeUserId = userId;
-    if (roleName?.trim().toLowerCase() != 'retailer') {
+    final normalizedRole = roleName?.trim().toLowerCase();
+    if (normalizedRole != 'retailer' && normalizedRole != 'guest') {
       _allowTokenStorage = false;
       final token = _registeredToken ?? await _getFcmToken();
       if (token != null) await _deleteToken(userId, token);
       _registeredToken = null;
       return;
     }
+
+    final permissionSettings = await FirebaseMessaging.instance
+        .getNotificationSettings();
+    _allowTokenStorage =
+        permissionSettings.authorizationStatus ==
+            AuthorizationStatus.authorized ||
+        permissionSettings.authorizationStatus ==
+            AuthorizationStatus.provisional;
 
     final profile = await _client
         .from('users')
